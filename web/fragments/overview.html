@@ -1,0 +1,13 @@
+<section id="exercise" class="hero" aria-labelledby="exercise-title">
+  <div class="hero-body">
+    <p class="eyeline">合成流量 / 本地复演</p>
+    <h1 id="exercise-title">服务过载演练</h1>
+    <p class="hero-copy">在相同的原始流量上比较止损策略，查清哪些请求按期完成，以及超时后谁仍占着资源。</p>
+    <div class="hero-actions"><button id="demo" type="button" class="primary">复演内置样例 <span aria-hidden="true">↗</span></button><a href="#inputs">录入自己的流量</a></div>
+  </div>
+  <div class="hero-flow" aria-labelledby="flow-title">
+    <h2 id="flow-title">一条请求的去向</h2>
+    <ol><li><b>原始请求</b><small>到达与调用方期限</small></li><li><b>入口池</b><small>排队、派发与拒绝</small></li><li><b>依赖池</b><small>降容及超时后占槽</small></li></ol>
+  </div>
+</section>
+<div class="notice" id="notice" role="status" aria-live="polite">可以运行样例，也可以导入自己的录制和策略。</div>

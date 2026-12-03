@@ -1,0 +1,59 @@
+{
+  "language": "Python + HTML/CSS/JavaScript",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css",
+    ".js"
+  ],
+  "build_command": "python3 -m compileall -q ebbguard examples",
+  "run_command": "python3 -m ebbguard",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "admit",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "demand",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "capacity",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "replay",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "request",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "pool",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "compare",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "gates",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "packet",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "verify",
+      "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "restore",
+      "command": "python3 -m examples.walk"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<section id="handoff" class="section" aria-labelledby="handoff-title">
+  <div class="section-heading"><div><p class="eyeline">放行与交接</p><h2 id="handoff-title">门槛和复算</h2></div></div>
+  <div class="input-grid">
+    <form id="gate-form" class="editor"><label>复核轮次<select id="gate-run" required><option value="">选择轮次</option></select></label><label>放行门槛<textarea id="gate-text" required spellcheck="false" placeholder="粘贴门槛 JSON"></textarea></label><button type="submit" class="secondary">复核门槛</button><div id="gates-out" aria-live="polite"></div></form>
+    <div class="editor">
+      <form id="packet-form"><label>封存轮次<select id="packet-run" required><option value="">选择轮次</option></select></label><button type="submit" class="secondary">封存并下载</button></form>
+      <label>交接包文件<input type="file" id="packet-file" accept=".json,application/json"></label>
+      <div class="inline-actions"><button id="verify" class="secondary" type="button">独立复算</button><button id="restore" class="secondary" type="button">复算并接续</button></div><div id="packet-out" aria-live="polite"></div>
+    </div>
+  </div>
+</section>

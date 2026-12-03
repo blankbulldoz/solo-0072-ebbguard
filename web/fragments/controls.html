@@ -1,0 +1,8 @@
+<section class="section" id="inputs" aria-labelledby="inputs-title">
+  <div class="section-heading"><div><p class="eyeline">演练输入</p><h2 id="inputs-title">录制与策略</h2></div><button id="load-example" type="button" class="secondary">填入示例输入</button></div>
+  <div class="input-grid">
+    <form id="scenario-form" class="editor"><label>原始流量录制<textarea id="scenario-text" required spellcheck="false" placeholder="粘贴录制 JSON"></textarea></label><button type="submit" class="secondary">收录并核对</button></form>
+    <form id="policy-form" class="editor"><label>使用录制<select id="scenario-select" required><option value="">选择录制</option></select></label><label>止损策略<textarea id="policy-text" required spellcheck="false" placeholder="粘贴策略 JSON"></textarea></label><button type="submit" class="secondary">运行策略</button></form>
+  </div>
+  <details class="preview-details"><summary>原始流量与有效容量</summary><p id="scenario-caption" class="tag">尚无当前录制</p><div id="scenario-preview"><p class="empty">录制收录后可查看输入。</p></div></details>
+</section>

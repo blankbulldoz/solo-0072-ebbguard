@@ -1,0 +1,2922 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "基础设施",
+  "project_subdirection": "SRE & Ops",
+  "supported_task_types": [
+    "功能开发",
+    "代码重构",
+    "功能优化",
+    "质量保障",
+    "技术讨论",
+    "问题排查与诊断",
+    "泛Agent需求"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "已验证复演、占槽及停损门槛，可承接准入试算、操作去重、流量约束解释与事故样本缩减",
+      "source_anchors": [
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py",
+        "ebbguard/gates.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "11 个公开工作流通过，未发现已验证且达到普通 Bugfix 难度的缺陷",
+      "source_anchors": [
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py"
+      ]
+    },
+    "代码重构": {
+      "status": "supported",
+      "reason": "事件时钟、尝试生命周期和槽位交割具有分离边界，旧轮次和交接包约束可核对",
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py",
+        "ebbguard/clock.py",
+        "ebbguard/packets.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "现有 FIFO 调度、逐请求退避和同源策略对照可扩展操作口径，当前行为均已闭合",
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/comparison.py",
+        "ebbguard/traces.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "unsupported",
+      "reason": "Python 标准库和 SQLite 已闭合，未核实外部实现迁移或具体的跨版本交割目标",
+      "source_anchors": [
+        "ebbguard/httpd.py",
+        "ebbguard/store.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "同拍成功的前台结果和后台资源释放可分离验证，真实 HTTP 能构造边界输入",
+      "source_anchors": [
+        "ebbguard/clock.py",
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/observations.py"
+      ]
+    },
+    "项目维护": {
+      "status": "unsupported",
+      "reason": "输入约定、单机启动和交接手册现有说明完整，本次未找到独立困难级维护交付",
+      "source_anchors": [
+        "ebbguard/workbench.py",
+        "ebbguard/webcontent.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "可用同一录制用两种策略验证占槽与及时完成的不同变化，支持收紧重试或提前止损的决策比较",
+      "source_anchors": [
+        "ebbguard/comparison.py",
+        "ebbguard/observations.py",
+        "ebbguard/gates.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "supported",
+      "reason": "表面均超时的请求能来自不同阶段和同拍争用，公开轨迹提供可构造证据，此次分析题名额选择技术讨论",
+      "source_anchors": [
+        "ebbguard/traces.py",
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py"
+      ]
+    },
+    "部署运维": {
+      "status": "unsupported",
+      "reason": "仅有固定本机 HTTP 与隔离 SQLite，没有经验证的服务切换环境或既有迁移要求",
+      "source_anchors": [
+        "ebbguard/httpd.py",
+        "ebbguard/store.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "supported",
+      "reason": "真实复演以身份和时间决定平手，可对外共享不带现场标识的等效负载及独立复算凭证",
+      "source_anchors": [
+        "ebbguard/clock.py",
+        "ebbguard/traffic.py",
+        "ebbguard/packets.py"
+      ]
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {},
+    "minimum_anchors": {
+      "功能开发": 15,
+      "功能优化": 15,
+      "质量保障": 15,
+      "技术讨论": 15,
+      "泛Agent需求": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "scenario",
+      "label": "录制",
+      "relations": [
+        "scenario.contains.pools",
+        "scenario.contains.requests"
+      ],
+      "invariants": [
+        "身份引用闭合且规范化后摘要稳定"
+      ]
+    },
+    {
+      "id": "pool",
+      "label": "资源池",
+      "relations": [
+        "pool.contains.windows",
+        "pool.owns.slots"
+      ],
+      "invariants": [
+        "降容只限制新工作"
+      ]
+    },
+    {
+      "id": "window",
+      "label": "降容窗",
+      "relations": [
+        "window.belongs_to.pool"
+      ],
+      "invariants": [
+        "同一池的半开区间不重叠"
+      ]
+    },
+    {
+      "id": "kind",
+      "label": "请求类",
+      "relations": [
+        "kind.routes.pools",
+        "kind.owns.deadline"
+      ],
+      "invariants": [
+        "路由阶段和耗时一一对应"
+      ]
+    },
+    {
+      "id": "request",
+      "label": "原始请求",
+      "relations": [
+        "request.belongs_to.kind",
+        "request.owns.attempts"
+      ],
+      "invariants": [
+        "只有一个逻辑终局"
+      ]
+    },
+    {
+      "id": "attempt",
+      "label": "尝试",
+      "relations": [
+        "attempt.belongs_to.request",
+        "attempt.occupies.hold"
+      ],
+      "invariants": [
+        "终止后不再派发后续阶段"
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "止损策略",
+      "relations": [
+        "policy.configures.pool",
+        "policy.configures.kind"
+      ],
+      "invariants": [
+        "恰好覆盖全部池与类"
+      ]
+    },
+    {
+      "id": "hold",
+      "label": "占槽记录",
+      "relations": [
+        "hold.references.attempt",
+        "hold.references.pool"
+      ],
+      "invariants": [
+        "从开工到物理释放占一个槽"
+      ]
+    },
+    {
+      "id": "run",
+      "label": "轮次",
+      "relations": [
+        "run.references.scenario",
+        "run.binds.policy"
+      ],
+      "invariants": [
+        "同样规范输入复演结果稳定"
+      ]
+    },
+    {
+      "id": "packet",
+      "label": "交接包",
+      "relations": [
+        "packet.contains.run",
+        "packet.contains.scenario"
+      ],
+      "invariants": [
+        "独立复算一致后可恢复"
+      ]
+    },
+    {
+      "id": "gate",
+      "label": "门槛",
+      "relations": [
+        "gate.evaluates.run",
+        "gate.references.kind"
+      ],
+      "invariants": [
+        "无样本时不给出通过证据"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "request",
+      "states": [
+        "open",
+        "ok",
+        "deadline",
+        "queue_full",
+        "attempt_timeout"
+      ],
+      "transitions": [
+        "open->ok",
+        "open->deadline",
+        "open->queue_full",
+        "open->attempt_timeout"
+      ],
+      "invariants": [
+        "请求期满与阶段完成同拍时先处理完成"
+      ]
+    },
+    {
+      "subject": "attempt",
+      "states": [
+        "open",
+        "ok",
+        "deadline",
+        "queue_full",
+        "attempt_timeout"
+      ],
+      "transitions": [
+        "open->ok",
+        "open->deadline",
+        "open->queue_full",
+        "open->attempt_timeout"
+      ],
+      "invariants": [
+        "终结后正在执行阶段仍释放原池，后续阶段不入队"
+      ]
+    },
+    {
+      "subject": "hold",
+      "states": [
+        "queued",
+        "started",
+        "completed",
+        "dequeued",
+        "rejected"
+      ],
+      "transitions": [
+        "queued->started",
+        "started->completed",
+        "queued->dequeued",
+        "queued->rejected"
+      ],
+      "invariants": [
+        "已上槽不因主动降容而释放"
+      ]
+    },
+    {
+      "subject": "window",
+      "states": [
+        "normal",
+        "reduced"
+      ],
+      "transitions": [
+        "normal->reduced",
+        "reduced->normal"
+      ],
+      "invariants": [
+        "同拍从一个降容窗可直接进入相邻窗，容量采样读新窗"
+      ]
+    },
+    {
+      "subject": "packet",
+      "states": [
+        "received",
+        "digest_valid",
+        "replay_valid",
+        "restored"
+      ],
+      "transitions": [
+        "received->digest_valid",
+        "digest_valid->replay_valid",
+        "replay_valid->restored"
+      ],
+      "invariants": [
+        "验证通过但尚未接续时不写目录，失败以错误终结"
+      ]
+    },
+    {
+      "subject": "gate",
+      "states": [
+        "unassessed",
+        "pass",
+        "fail",
+        "unknown"
+      ],
+      "transitions": [
+        "unassessed->pass",
+        "unassessed->fail",
+        "unassessed->unknown"
+      ],
+      "invariants": [
+        "有超限或低于门槛时 fail 优先于空样本 unknown"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "录制身份",
+      "occupied_by": [
+        "admit"
+      ],
+      "available": true
+    },
+    {
+      "family": "原始到达",
+      "occupied_by": [
+        "demand"
+      ],
+      "available": true
+    },
+    {
+      "family": "容量窗",
+      "occupied_by": [
+        "capacity"
+      ],
+      "available": true
+    },
+    {
+      "family": "同拍先后",
+      "occupied_by": [
+        "replay"
+      ],
+      "available": true
+    },
+    {
+      "family": "等待上限",
+      "occupied_by": [
+        "pool"
+      ],
+      "available": true
+    },
+    {
+      "family": "退避时间",
+      "occupied_by": [
+        "request"
+      ],
+      "available": true
+    },
+    {
+      "family": "调用方期限",
+      "occupied_by": [
+        "request"
+      ],
+      "available": true
+    },
+    {
+      "family": "超时后占槽",
+      "occupied_by": [
+        "pool"
+      ],
+      "available": true
+    },
+    {
+      "family": "多阶段路由",
+      "occupied_by": [
+        "request"
+      ],
+      "available": true
+    },
+    {
+      "family": "配对对照",
+      "occupied_by": [
+        "compare"
+      ],
+      "available": true
+    },
+    {
+      "family": "类及时率",
+      "occupied_by": [
+        "gates"
+      ],
+      "available": true
+    },
+    {
+      "family": "占槽上界",
+      "occupied_by": [
+        "gates"
+      ],
+      "available": true
+    },
+    {
+      "family": "封存身份",
+      "occupied_by": [
+        "packet"
+      ],
+      "available": true
+    },
+    {
+      "family": "复算证据",
+      "occupied_by": [
+        "verify"
+      ],
+      "available": true
+    },
+    {
+      "family": "接续一致性",
+      "occupied_by": [
+        "restore"
+      ],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "identity",
+      "anchor": "ebbguard/scenarios.py/ebbguard/traffic.py/ebbguard/identity.py",
+      "entry": "POST /api/ebb/scenarios",
+      "distinct_outcome": "录制重排返回相同摘要",
+      "mechanism": "idempotency"
+    },
+    {
+      "id": "arrival",
+      "anchor": "ebbguard/traffic.py/ebbguard/workbench.py",
+      "entry": "GET /api/ebb/scenarios/{id}/demand",
+      "distinct_outcome": "每拍每类和首跳数量",
+      "mechanism": "time_semantics"
+    },
+    {
+      "id": "supply",
+      "anchor": "ebbguard/capacity.py/ebbguard/pools.py",
+      "entry": "GET /api/ebb/scenarios/{id}/capacity",
+      "distinct_outcome": "容量分段和零槽段",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "phase",
+      "anchor": "ebbguard/clock.py/ebbguard/replay.py/ebbguard/attempts.py",
+      "entry": "POST /api/ebb/runs",
+      "distinct_outcome": "边界样例成功和候补占槽",
+      "mechanism": "time_semantics"
+    },
+    {
+      "id": "wait",
+      "anchor": "ebbguard/pools.py/ebbguard/observations.py",
+      "entry": "GET /api/ebb/runs/{id}/pools/{key}",
+      "distinct_outcome": "队尾拒绝与空槽使用轨迹",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "retry",
+      "anchor": "ebbguard/attempts.py/ebbguard/lifecycle.py",
+      "entry": "GET /api/ebb/runs/{id}/requests/{key}",
+      "distinct_outcome": "重试时点和终结事件",
+      "mechanism": "state_machine"
+    },
+    {
+      "id": "deadline",
+      "anchor": "ebbguard/attempts.py/ebbguard/lifecycle.py",
+      "entry": "GET /api/ebb/runs/{id}/requests/{key}",
+      "distinct_outcome": "请求终结时刻和状态",
+      "mechanism": "state_machine"
+    },
+    {
+      "id": "detached",
+      "anchor": "ebbguard/pools.py/ebbguard/attempts.py/ebbguard/observations.py",
+      "entry": "GET /api/ebb/runs/{id}/pools/{key}",
+      "distinct_outcome": "尝试终结和释放是两个时点",
+      "mechanism": "resource_lifecycle"
+    },
+    {
+      "id": "route",
+      "anchor": "ebbguard/attempts.py/ebbguard/pools.py/ebbguard/traffic.py",
+      "entry": "GET /api/ebb/runs/{id}/requests/{key}",
+      "distinct_outcome": "同次尝试串起两个池",
+      "mechanism": "state_machine"
+    },
+    {
+      "id": "pair",
+      "anchor": "ebbguard/comparison.py/ebbguard/runs.py",
+      "entry": "POST /api/ebb/compare",
+      "distinct_outcome": "逐请求差异和池变化",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "timely",
+      "anchor": "ebbguard/gates.py/ebbguard/results.py",
+      "entry": "POST /api/ebb/gates",
+      "distinct_outcome": "逐类通过、未过或无证据",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "cost",
+      "anchor": "ebbguard/gates.py/ebbguard/observations.py/ebbguard/results.py",
+      "entry": "POST /api/ebb/gates",
+      "distinct_outcome": "总槽位毫秒与门槛",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "freeze",
+      "anchor": "ebbguard/packets.py/ebbguard/workbench.py/ebbguard/runs.py",
+      "entry": "POST /api/ebb/packets",
+      "distinct_outcome": "重复封存返回同一包地址",
+      "mechanism": "export_freeze"
+    },
+    {
+      "id": "verify",
+      "anchor": "ebbguard/packets.py/ebbguard/identity.py/ebbguard/replay.py",
+      "entry": "POST /api/ebb/verify",
+      "distinct_outcome": "通过摘要但重算不符被拒",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "restore",
+      "anchor": "ebbguard/workbench.py/ebbguard/store.py/ebbguard/packets.py",
+      "entry": "POST /api/ebb/restore",
+      "distinct_outcome": "重启后关联可读，错误包零写入",
+      "mechanism": "batch_transaction"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "admit",
+      "description": "同一录制换输入列表顺序会改变原文本但不能改变身份",
+      "observable_failure": "同一批请求生成两个不可对照的身份"
+    },
+    {
+      "workflow_id": "demand",
+      "description": "一次逻辑到达和多次派生尝试的数量不同",
+      "observable_failure": "错误把重试压力当作用户请求分母"
+    },
+    {
+      "workflow_id": "capacity",
+      "description": "恢复刻度同时是上一容量段终点",
+      "observable_failure": "在恢复前释放的工作得到额外容量"
+    },
+    {
+      "workflow_id": "replay",
+      "description": "调用方期限可能与阶段交割同拍",
+      "observable_failure": "先过期会把可成功的交互请求计为失败"
+    },
+    {
+      "workflow_id": "request",
+      "description": "尝试终结与后台工作释放独立，同一请求可同时消耗新旧尝试",
+      "observable_failure": "报告把后台占槽分配给后继尝试或漏掉"
+    },
+    {
+      "workflow_id": "pool",
+      "description": "降容和 FIFO 回填存在先后依赖，存量占用可以超过新并发限额",
+      "observable_failure": "忙数被裁剪或提前开启新任务"
+    },
+    {
+      "workflow_id": "compare",
+      "description": "同样请求数不代表录制内容相同",
+      "observable_failure": "按位置配对不同词条、错误给放行比较"
+    },
+    {
+      "workflow_id": "gates",
+      "description": "零样本时无法证明及时率，超时后占槽超限仍需要给出失败",
+      "observable_failure": "空样本被当成 100% 或掩盖明确失败"
+    },
+    {
+      "workflow_id": "packet",
+      "description": "当前目录可继续增加轮次，已封存对象需要复算旧规则",
+      "observable_failure": "旧包被串写到新策略或新录制"
+    },
+    {
+      "workflow_id": "verify",
+      "description": "可重算包摘要的内容改动仍可能破坏复演结论",
+      "observable_failure": "认可自己改过的派发与耗时"
+    },
+    {
+      "workflow_id": "restore",
+      "description": "独立复算失败与写入持久库隔离",
+      "observable_failure": "存在半个轮次或错误录制堵塞后续核对"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "1-01",
+      "task_type": "功能开发",
+      "capability_family": "录制身份",
+      "subject": "录制身份",
+      "state": "规范录制",
+      "invariant": "原始请求输入顺序改变时摘要不变",
+      "observable": "录制重排返回相同摘要",
+      "primary_mechanism": "idempotency",
+      "extension_seam_id": "identity",
+      "workflow_ids": [
+        "admit"
+      ],
+      "source_anchors": [
+        "ebbguard/scenarios.py",
+        "ebbguard/traffic.py",
+        "ebbguard/identity.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/scenarios.py",
+          "ebbguard/traffic.py",
+          "ebbguard/identity.py"
+        ],
+        "functions": [
+          "normalize_scenario"
+        ]
+      }
+    },
+    {
+      "id": "1-02",
+      "task_type": "功能开发",
+      "capability_family": "原始到达",
+      "subject": "原始到达",
+      "state": "到达核对",
+      "invariant": "每个原始请求仅贡献一个到达计数",
+      "observable": "每拍每类和首跳数量",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "arrival",
+      "workflow_ids": [
+        "demand"
+      ],
+      "source_anchors": [
+        "ebbguard/traffic.py",
+        "ebbguard/workbench.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/traffic.py",
+          "ebbguard/workbench.py"
+        ],
+        "functions": [
+          "demand_view"
+        ]
+      }
+    },
+    {
+      "id": "1-03",
+      "task_type": "功能开发",
+      "capability_family": "容量窗",
+      "subject": "容量窗",
+      "state": "容量切换",
+      "invariant": "窗口终点不计入旧容量",
+      "observable": "容量分段和零槽段",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "supply",
+      "workflow_ids": [
+        "capacity"
+      ],
+      "source_anchors": [
+        "ebbguard/capacity.py",
+        "ebbguard/pools.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/capacity.py",
+          "ebbguard/pools.py"
+        ],
+        "functions": [
+          "slots_at"
+        ]
+      }
+    },
+    {
+      "id": "1-04",
+      "task_type": "功能开发",
+      "capability_family": "同拍先后",
+      "subject": "同拍先后",
+      "state": "完成与截止同拍",
+      "invariant": "完成先于期限判定",
+      "observable": "边界样例成功和候补占槽",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "phase",
+      "workflow_ids": [
+        "replay"
+      ],
+      "source_anchors": [
+        "ebbguard/clock.py",
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/clock.py",
+          "ebbguard/replay.py",
+          "ebbguard/attempts.py"
+        ],
+        "functions": [
+          "Phase"
+        ]
+      }
+    },
+    {
+      "id": "1-05",
+      "task_type": "功能开发",
+      "capability_family": "等待上限",
+      "subject": "等待上限",
+      "state": "分派后剩余等待",
+      "invariant": "空槽派发以后才从队尾拒绝",
+      "observable": "队尾拒绝与空槽使用轨迹",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "wait",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "settle"
+        ]
+      }
+    },
+    {
+      "id": "1-06",
+      "task_type": "功能开发",
+      "capability_family": "退避时间",
+      "subject": "退避时间",
+      "state": "单次耗尽",
+      "invariant": "落在调用方期限上的重试不会开启",
+      "observable": "重试时点和终结事件",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "retry",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "failure"
+        ]
+      }
+    },
+    {
+      "id": "1-07",
+      "task_type": "功能开发",
+      "capability_family": "调用方期限",
+      "subject": "调用方期限",
+      "state": "仍有可尝试预算",
+      "invariant": "终结以后没有新阶段",
+      "observable": "请求终结时刻和状态",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "deadline",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "deadline"
+        ]
+      }
+    },
+    {
+      "id": "1-08",
+      "task_type": "功能开发",
+      "capability_family": "超时后占槽",
+      "subject": "超时后占槽",
+      "state": "后台已开始",
+      "invariant": "逻辑超时后保留物理占槽",
+      "observable": "尝试终结和释放是两个时点",
+      "primary_mechanism": "resource_lifecycle",
+      "extension_seam_id": "detached",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/attempts.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "1-09",
+      "task_type": "功能开发",
+      "capability_family": "多阶段路由",
+      "subject": "多阶段路由",
+      "state": "前一阶段完成",
+      "invariant": "只在尝试仍有效时进入下一阶段",
+      "observable": "同次尝试串起两个池",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "route",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py",
+        "ebbguard/traffic.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/pools.py",
+          "ebbguard/traffic.py"
+        ],
+        "functions": [
+          "stage_finished"
+        ]
+      }
+    },
+    {
+      "id": "1-10",
+      "task_type": "功能开发",
+      "capability_family": "配对对照",
+      "subject": "配对对照",
+      "state": "同录制双策略",
+      "invariant": "两个轮次使用同一请求集合及同一规则",
+      "observable": "逐请求差异和池变化",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "pair",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "ebbguard/comparison.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/comparison.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "1-11",
+      "task_type": "功能开发",
+      "capability_family": "类及时率",
+      "subject": "类及时率",
+      "state": "请求类有或无样本",
+      "invariant": "整数比较使用全体原始请求分母",
+      "observable": "逐类通过、未过或无证据",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "timely",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "1-12",
+      "task_type": "功能开发",
+      "capability_family": "占槽上界",
+      "subject": "占槽上界",
+      "state": "超时后仍有后台工作",
+      "invariant": "超时后占槽只计持续的物理片段",
+      "observable": "总槽位毫秒与门槛",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "cost",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/observations.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/observations.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "after_timeout_ms"
+        ]
+      }
+    },
+    {
+      "id": "1-13",
+      "task_type": "功能开发",
+      "capability_family": "封存身份",
+      "subject": "封存身份",
+      "state": "固定轮次",
+      "invariant": "封存结果含当时录制与全部重放事实",
+      "observable": "重复封存返回同一包地址",
+      "primary_mechanism": "export_freeze",
+      "extension_seam_id": "freeze",
+      "workflow_ids": [
+        "packet"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/workbench.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/workbench.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "make_packet"
+        ]
+      }
+    },
+    {
+      "id": "1-14",
+      "task_type": "功能开发",
+      "capability_family": "复算证据",
+      "subject": "复算证据",
+      "state": "重算外层摘要的错误结果",
+      "invariant": "外层摘要与实际重算是两道检查",
+      "observable": "通过摘要但重算不符被拒",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "verify",
+      "workflow_ids": [
+        "verify"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/identity.py",
+        "ebbguard/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/identity.py",
+          "ebbguard/replay.py"
+        ],
+        "functions": [
+          "validate_packet"
+        ]
+      }
+    },
+    {
+      "id": "1-15",
+      "task_type": "功能开发",
+      "capability_family": "接续一致性",
+      "subject": "接续一致性",
+      "state": "验证完成",
+      "invariant": "关联录制、轮次和交接包在同一事务保存",
+      "observable": "重启后关联可读，错误包零写入",
+      "primary_mechanism": "batch_transaction",
+      "extension_seam_id": "restore",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "ebbguard/workbench.py",
+        "ebbguard/store.py",
+        "ebbguard/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/workbench.py",
+          "ebbguard/store.py",
+          "ebbguard/packets.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "2-01",
+      "task_type": "功能优化",
+      "capability_family": "录制身份",
+      "subject": "录制身份",
+      "state": "规范录制",
+      "invariant": "原始请求输入顺序改变时摘要不变",
+      "observable": "录制重排返回相同摘要",
+      "primary_mechanism": "idempotency",
+      "extension_seam_id": "identity",
+      "workflow_ids": [
+        "admit"
+      ],
+      "source_anchors": [
+        "ebbguard/scenarios.py",
+        "ebbguard/traffic.py",
+        "ebbguard/identity.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/scenarios.py",
+          "ebbguard/traffic.py",
+          "ebbguard/identity.py"
+        ],
+        "functions": [
+          "normalize_scenario"
+        ]
+      }
+    },
+    {
+      "id": "2-02",
+      "task_type": "功能优化",
+      "capability_family": "原始到达",
+      "subject": "原始到达",
+      "state": "到达核对",
+      "invariant": "每个原始请求仅贡献一个到达计数",
+      "observable": "每拍每类和首跳数量",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "arrival",
+      "workflow_ids": [
+        "demand"
+      ],
+      "source_anchors": [
+        "ebbguard/traffic.py",
+        "ebbguard/workbench.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/traffic.py",
+          "ebbguard/workbench.py"
+        ],
+        "functions": [
+          "demand_view"
+        ]
+      }
+    },
+    {
+      "id": "2-03",
+      "task_type": "功能优化",
+      "capability_family": "容量窗",
+      "subject": "容量窗",
+      "state": "容量切换",
+      "invariant": "窗口终点不计入旧容量",
+      "observable": "容量分段和零槽段",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "supply",
+      "workflow_ids": [
+        "capacity"
+      ],
+      "source_anchors": [
+        "ebbguard/capacity.py",
+        "ebbguard/pools.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/capacity.py",
+          "ebbguard/pools.py"
+        ],
+        "functions": [
+          "slots_at"
+        ]
+      }
+    },
+    {
+      "id": "2-04",
+      "task_type": "功能优化",
+      "capability_family": "同拍先后",
+      "subject": "同拍先后",
+      "state": "完成与截止同拍",
+      "invariant": "完成先于期限判定",
+      "observable": "边界样例成功和候补占槽",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "phase",
+      "workflow_ids": [
+        "replay"
+      ],
+      "source_anchors": [
+        "ebbguard/clock.py",
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/clock.py",
+          "ebbguard/replay.py",
+          "ebbguard/attempts.py"
+        ],
+        "functions": [
+          "Phase"
+        ]
+      }
+    },
+    {
+      "id": "2-05",
+      "task_type": "功能优化",
+      "capability_family": "等待上限",
+      "subject": "等待上限",
+      "state": "分派后剩余等待",
+      "invariant": "空槽派发以后才从队尾拒绝",
+      "observable": "队尾拒绝与空槽使用轨迹",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "wait",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "settle"
+        ]
+      }
+    },
+    {
+      "id": "2-06",
+      "task_type": "功能优化",
+      "capability_family": "退避时间",
+      "subject": "退避时间",
+      "state": "单次耗尽",
+      "invariant": "落在调用方期限上的重试不会开启",
+      "observable": "重试时点和终结事件",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "retry",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "failure"
+        ]
+      }
+    },
+    {
+      "id": "2-07",
+      "task_type": "功能优化",
+      "capability_family": "调用方期限",
+      "subject": "调用方期限",
+      "state": "仍有可尝试预算",
+      "invariant": "终结以后没有新阶段",
+      "observable": "请求终结时刻和状态",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "deadline",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "deadline"
+        ]
+      }
+    },
+    {
+      "id": "2-08",
+      "task_type": "功能优化",
+      "capability_family": "超时后占槽",
+      "subject": "超时后占槽",
+      "state": "后台已开始",
+      "invariant": "逻辑超时后保留物理占槽",
+      "observable": "尝试终结和释放是两个时点",
+      "primary_mechanism": "resource_lifecycle",
+      "extension_seam_id": "detached",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/attempts.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "2-09",
+      "task_type": "功能优化",
+      "capability_family": "多阶段路由",
+      "subject": "多阶段路由",
+      "state": "前一阶段完成",
+      "invariant": "只在尝试仍有效时进入下一阶段",
+      "observable": "同次尝试串起两个池",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "route",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py",
+        "ebbguard/traffic.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/pools.py",
+          "ebbguard/traffic.py"
+        ],
+        "functions": [
+          "stage_finished"
+        ]
+      }
+    },
+    {
+      "id": "2-10",
+      "task_type": "功能优化",
+      "capability_family": "配对对照",
+      "subject": "配对对照",
+      "state": "同录制双策略",
+      "invariant": "两个轮次使用同一请求集合及同一规则",
+      "observable": "逐请求差异和池变化",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "pair",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "ebbguard/comparison.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/comparison.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "2-11",
+      "task_type": "功能优化",
+      "capability_family": "类及时率",
+      "subject": "类及时率",
+      "state": "请求类有或无样本",
+      "invariant": "整数比较使用全体原始请求分母",
+      "observable": "逐类通过、未过或无证据",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "timely",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "2-12",
+      "task_type": "功能优化",
+      "capability_family": "占槽上界",
+      "subject": "占槽上界",
+      "state": "超时后仍有后台工作",
+      "invariant": "超时后占槽只计持续的物理片段",
+      "observable": "总槽位毫秒与门槛",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "cost",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/observations.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/observations.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "after_timeout_ms"
+        ]
+      }
+    },
+    {
+      "id": "2-13",
+      "task_type": "功能优化",
+      "capability_family": "封存身份",
+      "subject": "封存身份",
+      "state": "固定轮次",
+      "invariant": "封存结果含当时录制与全部重放事实",
+      "observable": "重复封存返回同一包地址",
+      "primary_mechanism": "export_freeze",
+      "extension_seam_id": "freeze",
+      "workflow_ids": [
+        "packet"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/workbench.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/workbench.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "make_packet"
+        ]
+      }
+    },
+    {
+      "id": "2-14",
+      "task_type": "功能优化",
+      "capability_family": "复算证据",
+      "subject": "复算证据",
+      "state": "重算外层摘要的错误结果",
+      "invariant": "外层摘要与实际重算是两道检查",
+      "observable": "通过摘要但重算不符被拒",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "verify",
+      "workflow_ids": [
+        "verify"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/identity.py",
+        "ebbguard/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/identity.py",
+          "ebbguard/replay.py"
+        ],
+        "functions": [
+          "validate_packet"
+        ]
+      }
+    },
+    {
+      "id": "2-15",
+      "task_type": "功能优化",
+      "capability_family": "接续一致性",
+      "subject": "接续一致性",
+      "state": "验证完成",
+      "invariant": "关联录制、轮次和交接包在同一事务保存",
+      "observable": "重启后关联可读，错误包零写入",
+      "primary_mechanism": "batch_transaction",
+      "extension_seam_id": "restore",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "ebbguard/workbench.py",
+        "ebbguard/store.py",
+        "ebbguard/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/workbench.py",
+          "ebbguard/store.py",
+          "ebbguard/packets.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "3-01",
+      "task_type": "质量保障",
+      "capability_family": "录制身份",
+      "subject": "录制身份",
+      "state": "规范录制",
+      "invariant": "原始请求输入顺序改变时摘要不变",
+      "observable": "录制重排返回相同摘要",
+      "primary_mechanism": "idempotency",
+      "extension_seam_id": "identity",
+      "workflow_ids": [
+        "admit"
+      ],
+      "source_anchors": [
+        "ebbguard/scenarios.py",
+        "ebbguard/traffic.py",
+        "ebbguard/identity.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/scenarios.py",
+          "ebbguard/traffic.py",
+          "ebbguard/identity.py"
+        ],
+        "functions": [
+          "normalize_scenario"
+        ]
+      }
+    },
+    {
+      "id": "3-02",
+      "task_type": "质量保障",
+      "capability_family": "原始到达",
+      "subject": "原始到达",
+      "state": "到达核对",
+      "invariant": "每个原始请求仅贡献一个到达计数",
+      "observable": "每拍每类和首跳数量",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "arrival",
+      "workflow_ids": [
+        "demand"
+      ],
+      "source_anchors": [
+        "ebbguard/traffic.py",
+        "ebbguard/workbench.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/traffic.py",
+          "ebbguard/workbench.py"
+        ],
+        "functions": [
+          "demand_view"
+        ]
+      }
+    },
+    {
+      "id": "3-03",
+      "task_type": "质量保障",
+      "capability_family": "容量窗",
+      "subject": "容量窗",
+      "state": "容量切换",
+      "invariant": "窗口终点不计入旧容量",
+      "observable": "容量分段和零槽段",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "supply",
+      "workflow_ids": [
+        "capacity"
+      ],
+      "source_anchors": [
+        "ebbguard/capacity.py",
+        "ebbguard/pools.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/capacity.py",
+          "ebbguard/pools.py"
+        ],
+        "functions": [
+          "slots_at"
+        ]
+      }
+    },
+    {
+      "id": "3-04",
+      "task_type": "质量保障",
+      "capability_family": "同拍先后",
+      "subject": "同拍先后",
+      "state": "完成与截止同拍",
+      "invariant": "完成先于期限判定",
+      "observable": "边界样例成功和候补占槽",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "phase",
+      "workflow_ids": [
+        "replay"
+      ],
+      "source_anchors": [
+        "ebbguard/clock.py",
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/clock.py",
+          "ebbguard/replay.py",
+          "ebbguard/attempts.py"
+        ],
+        "functions": [
+          "Phase"
+        ]
+      }
+    },
+    {
+      "id": "3-05",
+      "task_type": "质量保障",
+      "capability_family": "等待上限",
+      "subject": "等待上限",
+      "state": "分派后剩余等待",
+      "invariant": "空槽派发以后才从队尾拒绝",
+      "observable": "队尾拒绝与空槽使用轨迹",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "wait",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "settle"
+        ]
+      }
+    },
+    {
+      "id": "3-06",
+      "task_type": "质量保障",
+      "capability_family": "退避时间",
+      "subject": "退避时间",
+      "state": "单次耗尽",
+      "invariant": "落在调用方期限上的重试不会开启",
+      "observable": "重试时点和终结事件",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "retry",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "failure"
+        ]
+      }
+    },
+    {
+      "id": "3-07",
+      "task_type": "质量保障",
+      "capability_family": "调用方期限",
+      "subject": "调用方期限",
+      "state": "仍有可尝试预算",
+      "invariant": "终结以后没有新阶段",
+      "observable": "请求终结时刻和状态",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "deadline",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "deadline"
+        ]
+      }
+    },
+    {
+      "id": "3-08",
+      "task_type": "质量保障",
+      "capability_family": "超时后占槽",
+      "subject": "超时后占槽",
+      "state": "后台已开始",
+      "invariant": "逻辑超时后保留物理占槽",
+      "observable": "尝试终结和释放是两个时点",
+      "primary_mechanism": "resource_lifecycle",
+      "extension_seam_id": "detached",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/attempts.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "3-09",
+      "task_type": "质量保障",
+      "capability_family": "多阶段路由",
+      "subject": "多阶段路由",
+      "state": "前一阶段完成",
+      "invariant": "只在尝试仍有效时进入下一阶段",
+      "observable": "同次尝试串起两个池",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "route",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py",
+        "ebbguard/traffic.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/pools.py",
+          "ebbguard/traffic.py"
+        ],
+        "functions": [
+          "stage_finished"
+        ]
+      }
+    },
+    {
+      "id": "3-10",
+      "task_type": "质量保障",
+      "capability_family": "配对对照",
+      "subject": "配对对照",
+      "state": "同录制双策略",
+      "invariant": "两个轮次使用同一请求集合及同一规则",
+      "observable": "逐请求差异和池变化",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "pair",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "ebbguard/comparison.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/comparison.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "3-11",
+      "task_type": "质量保障",
+      "capability_family": "类及时率",
+      "subject": "类及时率",
+      "state": "请求类有或无样本",
+      "invariant": "整数比较使用全体原始请求分母",
+      "observable": "逐类通过、未过或无证据",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "timely",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "3-12",
+      "task_type": "质量保障",
+      "capability_family": "占槽上界",
+      "subject": "占槽上界",
+      "state": "超时后仍有后台工作",
+      "invariant": "超时后占槽只计持续的物理片段",
+      "observable": "总槽位毫秒与门槛",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "cost",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/observations.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/observations.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "after_timeout_ms"
+        ]
+      }
+    },
+    {
+      "id": "3-13",
+      "task_type": "质量保障",
+      "capability_family": "封存身份",
+      "subject": "封存身份",
+      "state": "固定轮次",
+      "invariant": "封存结果含当时录制与全部重放事实",
+      "observable": "重复封存返回同一包地址",
+      "primary_mechanism": "export_freeze",
+      "extension_seam_id": "freeze",
+      "workflow_ids": [
+        "packet"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/workbench.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/workbench.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "make_packet"
+        ]
+      }
+    },
+    {
+      "id": "3-14",
+      "task_type": "质量保障",
+      "capability_family": "复算证据",
+      "subject": "复算证据",
+      "state": "重算外层摘要的错误结果",
+      "invariant": "外层摘要与实际重算是两道检查",
+      "observable": "通过摘要但重算不符被拒",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "verify",
+      "workflow_ids": [
+        "verify"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/identity.py",
+        "ebbguard/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/identity.py",
+          "ebbguard/replay.py"
+        ],
+        "functions": [
+          "validate_packet"
+        ]
+      }
+    },
+    {
+      "id": "3-15",
+      "task_type": "质量保障",
+      "capability_family": "接续一致性",
+      "subject": "接续一致性",
+      "state": "验证完成",
+      "invariant": "关联录制、轮次和交接包在同一事务保存",
+      "observable": "重启后关联可读，错误包零写入",
+      "primary_mechanism": "batch_transaction",
+      "extension_seam_id": "restore",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "ebbguard/workbench.py",
+        "ebbguard/store.py",
+        "ebbguard/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/workbench.py",
+          "ebbguard/store.py",
+          "ebbguard/packets.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "4-01",
+      "task_type": "技术讨论",
+      "capability_family": "录制身份",
+      "subject": "录制身份",
+      "state": "规范录制",
+      "invariant": "原始请求输入顺序改变时摘要不变",
+      "observable": "录制重排返回相同摘要",
+      "primary_mechanism": "idempotency",
+      "extension_seam_id": "identity",
+      "workflow_ids": [
+        "admit"
+      ],
+      "source_anchors": [
+        "ebbguard/scenarios.py",
+        "ebbguard/traffic.py",
+        "ebbguard/identity.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/scenarios.py",
+          "ebbguard/traffic.py",
+          "ebbguard/identity.py"
+        ],
+        "functions": [
+          "normalize_scenario"
+        ]
+      }
+    },
+    {
+      "id": "4-02",
+      "task_type": "技术讨论",
+      "capability_family": "原始到达",
+      "subject": "原始到达",
+      "state": "到达核对",
+      "invariant": "每个原始请求仅贡献一个到达计数",
+      "observable": "每拍每类和首跳数量",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "arrival",
+      "workflow_ids": [
+        "demand"
+      ],
+      "source_anchors": [
+        "ebbguard/traffic.py",
+        "ebbguard/workbench.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/traffic.py",
+          "ebbguard/workbench.py"
+        ],
+        "functions": [
+          "demand_view"
+        ]
+      }
+    },
+    {
+      "id": "4-03",
+      "task_type": "技术讨论",
+      "capability_family": "容量窗",
+      "subject": "容量窗",
+      "state": "容量切换",
+      "invariant": "窗口终点不计入旧容量",
+      "observable": "容量分段和零槽段",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "supply",
+      "workflow_ids": [
+        "capacity"
+      ],
+      "source_anchors": [
+        "ebbguard/capacity.py",
+        "ebbguard/pools.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/capacity.py",
+          "ebbguard/pools.py"
+        ],
+        "functions": [
+          "slots_at"
+        ]
+      }
+    },
+    {
+      "id": "4-04",
+      "task_type": "技术讨论",
+      "capability_family": "同拍先后",
+      "subject": "同拍先后",
+      "state": "完成与截止同拍",
+      "invariant": "完成先于期限判定",
+      "observable": "边界样例成功和候补占槽",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "phase",
+      "workflow_ids": [
+        "replay"
+      ],
+      "source_anchors": [
+        "ebbguard/clock.py",
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/clock.py",
+          "ebbguard/replay.py",
+          "ebbguard/attempts.py"
+        ],
+        "functions": [
+          "Phase"
+        ]
+      }
+    },
+    {
+      "id": "4-05",
+      "task_type": "技术讨论",
+      "capability_family": "等待上限",
+      "subject": "等待上限",
+      "state": "分派后剩余等待",
+      "invariant": "空槽派发以后才从队尾拒绝",
+      "observable": "队尾拒绝与空槽使用轨迹",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "wait",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "settle"
+        ]
+      }
+    },
+    {
+      "id": "4-06",
+      "task_type": "技术讨论",
+      "capability_family": "退避时间",
+      "subject": "退避时间",
+      "state": "单次耗尽",
+      "invariant": "落在调用方期限上的重试不会开启",
+      "observable": "重试时点和终结事件",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "retry",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "failure"
+        ]
+      }
+    },
+    {
+      "id": "4-07",
+      "task_type": "技术讨论",
+      "capability_family": "调用方期限",
+      "subject": "调用方期限",
+      "state": "仍有可尝试预算",
+      "invariant": "终结以后没有新阶段",
+      "observable": "请求终结时刻和状态",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "deadline",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "deadline"
+        ]
+      }
+    },
+    {
+      "id": "4-08",
+      "task_type": "技术讨论",
+      "capability_family": "超时后占槽",
+      "subject": "超时后占槽",
+      "state": "后台已开始",
+      "invariant": "逻辑超时后保留物理占槽",
+      "observable": "尝试终结和释放是两个时点",
+      "primary_mechanism": "resource_lifecycle",
+      "extension_seam_id": "detached",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/attempts.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "4-09",
+      "task_type": "技术讨论",
+      "capability_family": "多阶段路由",
+      "subject": "多阶段路由",
+      "state": "前一阶段完成",
+      "invariant": "只在尝试仍有效时进入下一阶段",
+      "observable": "同次尝试串起两个池",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "route",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py",
+        "ebbguard/traffic.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/pools.py",
+          "ebbguard/traffic.py"
+        ],
+        "functions": [
+          "stage_finished"
+        ]
+      }
+    },
+    {
+      "id": "4-10",
+      "task_type": "技术讨论",
+      "capability_family": "配对对照",
+      "subject": "配对对照",
+      "state": "同录制双策略",
+      "invariant": "两个轮次使用同一请求集合及同一规则",
+      "observable": "逐请求差异和池变化",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "pair",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "ebbguard/comparison.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/comparison.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "4-11",
+      "task_type": "技术讨论",
+      "capability_family": "类及时率",
+      "subject": "类及时率",
+      "state": "请求类有或无样本",
+      "invariant": "整数比较使用全体原始请求分母",
+      "observable": "逐类通过、未过或无证据",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "timely",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "4-12",
+      "task_type": "技术讨论",
+      "capability_family": "占槽上界",
+      "subject": "占槽上界",
+      "state": "超时后仍有后台工作",
+      "invariant": "超时后占槽只计持续的物理片段",
+      "observable": "总槽位毫秒与门槛",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "cost",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/observations.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/observations.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "after_timeout_ms"
+        ]
+      }
+    },
+    {
+      "id": "4-13",
+      "task_type": "技术讨论",
+      "capability_family": "封存身份",
+      "subject": "封存身份",
+      "state": "固定轮次",
+      "invariant": "封存结果含当时录制与全部重放事实",
+      "observable": "重复封存返回同一包地址",
+      "primary_mechanism": "export_freeze",
+      "extension_seam_id": "freeze",
+      "workflow_ids": [
+        "packet"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/workbench.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/workbench.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "make_packet"
+        ]
+      }
+    },
+    {
+      "id": "4-14",
+      "task_type": "技术讨论",
+      "capability_family": "复算证据",
+      "subject": "复算证据",
+      "state": "重算外层摘要的错误结果",
+      "invariant": "外层摘要与实际重算是两道检查",
+      "observable": "通过摘要但重算不符被拒",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "verify",
+      "workflow_ids": [
+        "verify"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/identity.py",
+        "ebbguard/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/identity.py",
+          "ebbguard/replay.py"
+        ],
+        "functions": [
+          "validate_packet"
+        ]
+      }
+    },
+    {
+      "id": "4-15",
+      "task_type": "技术讨论",
+      "capability_family": "接续一致性",
+      "subject": "接续一致性",
+      "state": "验证完成",
+      "invariant": "关联录制、轮次和交接包在同一事务保存",
+      "observable": "重启后关联可读，错误包零写入",
+      "primary_mechanism": "batch_transaction",
+      "extension_seam_id": "restore",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "ebbguard/workbench.py",
+        "ebbguard/store.py",
+        "ebbguard/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/workbench.py",
+          "ebbguard/store.py",
+          "ebbguard/packets.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "5-01",
+      "task_type": "泛Agent需求",
+      "capability_family": "录制身份",
+      "subject": "录制身份",
+      "state": "规范录制",
+      "invariant": "原始请求输入顺序改变时摘要不变",
+      "observable": "录制重排返回相同摘要",
+      "primary_mechanism": "idempotency",
+      "extension_seam_id": "identity",
+      "workflow_ids": [
+        "admit"
+      ],
+      "source_anchors": [
+        "ebbguard/scenarios.py",
+        "ebbguard/traffic.py",
+        "ebbguard/identity.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/scenarios.py",
+          "ebbguard/traffic.py",
+          "ebbguard/identity.py"
+        ],
+        "functions": [
+          "normalize_scenario"
+        ]
+      }
+    },
+    {
+      "id": "5-02",
+      "task_type": "泛Agent需求",
+      "capability_family": "原始到达",
+      "subject": "原始到达",
+      "state": "到达核对",
+      "invariant": "每个原始请求仅贡献一个到达计数",
+      "observable": "每拍每类和首跳数量",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "arrival",
+      "workflow_ids": [
+        "demand"
+      ],
+      "source_anchors": [
+        "ebbguard/traffic.py",
+        "ebbguard/workbench.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/traffic.py",
+          "ebbguard/workbench.py"
+        ],
+        "functions": [
+          "demand_view"
+        ]
+      }
+    },
+    {
+      "id": "5-03",
+      "task_type": "泛Agent需求",
+      "capability_family": "容量窗",
+      "subject": "容量窗",
+      "state": "容量切换",
+      "invariant": "窗口终点不计入旧容量",
+      "observable": "容量分段和零槽段",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "supply",
+      "workflow_ids": [
+        "capacity"
+      ],
+      "source_anchors": [
+        "ebbguard/capacity.py",
+        "ebbguard/pools.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/capacity.py",
+          "ebbguard/pools.py"
+        ],
+        "functions": [
+          "slots_at"
+        ]
+      }
+    },
+    {
+      "id": "5-04",
+      "task_type": "泛Agent需求",
+      "capability_family": "同拍先后",
+      "subject": "同拍先后",
+      "state": "完成与截止同拍",
+      "invariant": "完成先于期限判定",
+      "observable": "边界样例成功和候补占槽",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "phase",
+      "workflow_ids": [
+        "replay"
+      ],
+      "source_anchors": [
+        "ebbguard/clock.py",
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/clock.py",
+          "ebbguard/replay.py",
+          "ebbguard/attempts.py"
+        ],
+        "functions": [
+          "Phase"
+        ]
+      }
+    },
+    {
+      "id": "5-05",
+      "task_type": "泛Agent需求",
+      "capability_family": "等待上限",
+      "subject": "等待上限",
+      "state": "分派后剩余等待",
+      "invariant": "空槽派发以后才从队尾拒绝",
+      "observable": "队尾拒绝与空槽使用轨迹",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "wait",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "settle"
+        ]
+      }
+    },
+    {
+      "id": "5-06",
+      "task_type": "泛Agent需求",
+      "capability_family": "退避时间",
+      "subject": "退避时间",
+      "state": "单次耗尽",
+      "invariant": "落在调用方期限上的重试不会开启",
+      "observable": "重试时点和终结事件",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "retry",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "failure"
+        ]
+      }
+    },
+    {
+      "id": "5-07",
+      "task_type": "泛Agent需求",
+      "capability_family": "调用方期限",
+      "subject": "调用方期限",
+      "state": "仍有可尝试预算",
+      "invariant": "终结以后没有新阶段",
+      "observable": "请求终结时刻和状态",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "deadline",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "deadline"
+        ]
+      }
+    },
+    {
+      "id": "5-08",
+      "task_type": "泛Agent需求",
+      "capability_family": "超时后占槽",
+      "subject": "超时后占槽",
+      "state": "后台已开始",
+      "invariant": "逻辑超时后保留物理占槽",
+      "observable": "尝试终结和释放是两个时点",
+      "primary_mechanism": "resource_lifecycle",
+      "extension_seam_id": "detached",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/attempts.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "5-09",
+      "task_type": "泛Agent需求",
+      "capability_family": "多阶段路由",
+      "subject": "多阶段路由",
+      "state": "前一阶段完成",
+      "invariant": "只在尝试仍有效时进入下一阶段",
+      "observable": "同次尝试串起两个池",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "route",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py",
+        "ebbguard/traffic.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/pools.py",
+          "ebbguard/traffic.py"
+        ],
+        "functions": [
+          "stage_finished"
+        ]
+      }
+    },
+    {
+      "id": "5-10",
+      "task_type": "泛Agent需求",
+      "capability_family": "配对对照",
+      "subject": "配对对照",
+      "state": "同录制双策略",
+      "invariant": "两个轮次使用同一请求集合及同一规则",
+      "observable": "逐请求差异和池变化",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "pair",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "ebbguard/comparison.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/comparison.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "5-11",
+      "task_type": "泛Agent需求",
+      "capability_family": "类及时率",
+      "subject": "类及时率",
+      "state": "请求类有或无样本",
+      "invariant": "整数比较使用全体原始请求分母",
+      "observable": "逐类通过、未过或无证据",
+      "primary_mechanism": "policy_rules",
+      "extension_seam_id": "timely",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "assess"
+        ]
+      }
+    },
+    {
+      "id": "5-12",
+      "task_type": "泛Agent需求",
+      "capability_family": "占槽上界",
+      "subject": "占槽上界",
+      "state": "超时后仍有后台工作",
+      "invariant": "超时后占槽只计持续的物理片段",
+      "observable": "总槽位毫秒与门槛",
+      "primary_mechanism": "capacity",
+      "extension_seam_id": "cost",
+      "workflow_ids": [
+        "gates"
+      ],
+      "source_anchors": [
+        "ebbguard/gates.py",
+        "ebbguard/observations.py",
+        "ebbguard/results.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/gates.py",
+          "ebbguard/observations.py",
+          "ebbguard/results.py"
+        ],
+        "functions": [
+          "after_timeout_ms"
+        ]
+      }
+    },
+    {
+      "id": "5-13",
+      "task_type": "泛Agent需求",
+      "capability_family": "封存身份",
+      "subject": "封存身份",
+      "state": "固定轮次",
+      "invariant": "封存结果含当时录制与全部重放事实",
+      "observable": "重复封存返回同一包地址",
+      "primary_mechanism": "export_freeze",
+      "extension_seam_id": "freeze",
+      "workflow_ids": [
+        "packet"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/workbench.py",
+        "ebbguard/runs.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/workbench.py",
+          "ebbguard/runs.py"
+        ],
+        "functions": [
+          "make_packet"
+        ]
+      }
+    },
+    {
+      "id": "5-14",
+      "task_type": "泛Agent需求",
+      "capability_family": "复算证据",
+      "subject": "复算证据",
+      "state": "重算外层摘要的错误结果",
+      "invariant": "外层摘要与实际重算是两道检查",
+      "observable": "通过摘要但重算不符被拒",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "verify",
+      "workflow_ids": [
+        "verify"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/identity.py",
+        "ebbguard/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/identity.py",
+          "ebbguard/replay.py"
+        ],
+        "functions": [
+          "validate_packet"
+        ]
+      }
+    },
+    {
+      "id": "5-15",
+      "task_type": "泛Agent需求",
+      "capability_family": "接续一致性",
+      "subject": "接续一致性",
+      "state": "验证完成",
+      "invariant": "关联录制、轮次和交接包在同一事务保存",
+      "observable": "重启后关联可读，错误包零写入",
+      "primary_mechanism": "batch_transaction",
+      "extension_seam_id": "restore",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "ebbguard/workbench.py",
+        "ebbguard/store.py",
+        "ebbguard/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/workbench.py",
+          "ebbguard/store.py",
+          "ebbguard/packets.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "6-04",
+      "task_type": "代码重构",
+      "capability_family": "同拍先后",
+      "subject": "同拍先后",
+      "state": "完成与截止同拍",
+      "invariant": "完成先于期限判定",
+      "observable": "边界样例成功和候补占槽",
+      "primary_mechanism": "time_semantics",
+      "extension_seam_id": "phase",
+      "workflow_ids": [
+        "replay"
+      ],
+      "source_anchors": [
+        "ebbguard/clock.py",
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/clock.py",
+          "ebbguard/replay.py",
+          "ebbguard/attempts.py"
+        ],
+        "functions": [
+          "Phase"
+        ]
+      }
+    },
+    {
+      "id": "6-08",
+      "task_type": "代码重构",
+      "capability_family": "超时后占槽",
+      "subject": "超时后占槽",
+      "state": "后台已开始",
+      "invariant": "逻辑超时后保留物理占槽",
+      "observable": "尝试终结和释放是两个时点",
+      "primary_mechanism": "resource_lifecycle",
+      "extension_seam_id": "detached",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/attempts.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "6-14",
+      "task_type": "代码重构",
+      "capability_family": "复算证据",
+      "subject": "复算证据",
+      "state": "重算外层摘要的错误结果",
+      "invariant": "外层摘要与实际重算是两道检查",
+      "observable": "通过摘要但重算不符被拒",
+      "primary_mechanism": "snapshot_consistency",
+      "extension_seam_id": "verify",
+      "workflow_ids": [
+        "verify"
+      ],
+      "source_anchors": [
+        "ebbguard/packets.py",
+        "ebbguard/identity.py",
+        "ebbguard/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/packets.py",
+          "ebbguard/identity.py",
+          "ebbguard/replay.py"
+        ],
+        "functions": [
+          "validate_packet"
+        ]
+      }
+    },
+    {
+      "id": "7-06",
+      "task_type": "问题排查与诊断",
+      "capability_family": "退避时间",
+      "subject": "退避时间",
+      "state": "单次耗尽",
+      "invariant": "落在调用方期限上的重试不会开启",
+      "observable": "重试时点和终结事件",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "retry",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/lifecycle.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/lifecycle.py"
+        ],
+        "functions": [
+          "failure"
+        ]
+      }
+    },
+    {
+      "id": "7-08",
+      "task_type": "问题排查与诊断",
+      "capability_family": "超时后占槽",
+      "subject": "超时后占槽",
+      "state": "后台已开始",
+      "invariant": "逻辑超时后保留物理占槽",
+      "observable": "尝试终结和释放是两个时点",
+      "primary_mechanism": "resource_lifecycle",
+      "extension_seam_id": "detached",
+      "workflow_ids": [
+        "pool"
+      ],
+      "source_anchors": [
+        "ebbguard/pools.py",
+        "ebbguard/attempts.py",
+        "ebbguard/observations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/pools.py",
+          "ebbguard/attempts.py",
+          "ebbguard/observations.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "7-09",
+      "task_type": "问题排查与诊断",
+      "capability_family": "多阶段路由",
+      "subject": "多阶段路由",
+      "state": "前一阶段完成",
+      "invariant": "只在尝试仍有效时进入下一阶段",
+      "observable": "同次尝试串起两个池",
+      "primary_mechanism": "state_machine",
+      "extension_seam_id": "route",
+      "workflow_ids": [
+        "request"
+      ],
+      "source_anchors": [
+        "ebbguard/attempts.py",
+        "ebbguard/pools.py",
+        "ebbguard/traffic.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "ebbguard/attempts.py",
+          "ebbguard/pools.py",
+          "ebbguard/traffic.py"
+        ],
+        "functions": [
+          "stage_finished"
+        ]
+      }
+    }
+  ]
+}

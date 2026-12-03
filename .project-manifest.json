@@ -1,0 +1,342 @@
+{
+  "name": "退潮 EbbGuard",
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "input",
+      "name": "录制与策略",
+      "responsibility": "规范化标识、引用、时间边界和重试合同",
+      "paths": [
+        "ebbguard/input_fields.py",
+        "ebbguard/scenarios.py",
+        "ebbguard/traffic.py",
+        "ebbguard/policies.py"
+      ]
+    },
+    {
+      "id": "supply",
+      "name": "有效容量",
+      "responsibility": "半开降容窗，容量切换与输入分段",
+      "paths": [
+        "ebbguard/capacity.py"
+      ]
+    },
+    {
+      "id": "clock",
+      "name": "事件时钟",
+      "responsibility": "事件次序、刻度和复演装配",
+      "paths": [
+        "ebbguard/clock.py",
+        "ebbguard/replay.py"
+      ]
+    },
+    {
+      "id": "caller",
+      "name": "调用方状态",
+      "responsibility": "一次逻辑请求及其尝试、期限和重试转换",
+      "paths": [
+        "ebbguard/lifecycle.py",
+        "ebbguard/attempts.py"
+      ]
+    },
+    {
+      "id": "worker",
+      "name": "后台槽位",
+      "responsibility": "FIFO 调度与非抢占槽释放",
+      "paths": [
+        "ebbguard/pools.py"
+      ]
+    },
+    {
+      "id": "evidence",
+      "name": "复演证据",
+      "responsibility": "事件、占槽、样本、历史追查及终局汇总",
+      "paths": [
+        "ebbguard/observations.py",
+        "ebbguard/results.py",
+        "ebbguard/runs.py",
+        "ebbguard/traces.py"
+      ]
+    },
+    {
+      "id": "decision",
+      "name": "值守判定",
+      "responsibility": "同输入对照及类门槛核对",
+      "paths": [
+        "ebbguard/comparison.py",
+        "ebbguard/gates.py"
+      ]
+    },
+    {
+      "id": "catalog",
+      "name": "目录",
+      "responsibility": "对象摘要，SQLite 读取、原子写入和索引",
+      "paths": [
+        "ebbguard/identity.py",
+        "ebbguard/store.py"
+      ]
+    },
+    {
+      "id": "handoff",
+      "name": "交接包",
+      "responsibility": "完整结果及独立重放一致性",
+      "paths": [
+        "ebbguard/packets.py"
+      ]
+    },
+    {
+      "id": "http",
+      "name": "公开入口",
+      "responsibility": "HTTP 路由、操作编排和中文交互",
+      "paths": [
+        "ebbguard/routes.py",
+        "ebbguard/workbench.py",
+        "ebbguard/httpd.py",
+        "ebbguard/webcontent.py",
+        "ebbguard/__main__.py",
+        "web/index.html",
+        "web/assets/app.js"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "admit",
+      "name": "收录演练",
+      "entry": "POST /api/ebb/scenarios",
+      "success": "规范化请求及降容计划",
+      "failure": "错绑请求类或重叠降容区间获拒",
+      "invariant": "业务身份与规范内容摘要",
+      "module_ids": [
+        "http",
+        "input",
+        "catalog"
+      ],
+      "steps": [
+        "提交原始流量",
+        "校验路由及请求身份",
+        "保存唯一规范对象"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "demand",
+      "name": "核对原始负载",
+      "entry": "GET /api/ebb/scenarios/{id}/demand",
+      "success": "按请求类与首跳列出每刻原始输入",
+      "failure": "未知录制返回 404",
+      "invariant": "原始到达不可与派生重试混算",
+      "module_ids": [
+        "http",
+        "catalog",
+        "input"
+      ],
+      "steps": [
+        "读取确定录制",
+        "按类和到达点计数",
+        "标明首池"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "capacity",
+      "name": "核对有效容量",
+      "entry": "GET /api/ebb/scenarios/{id}/capacity",
+      "success": "展示降容与恢复在半开区间的容量分段",
+      "failure": "未知录制返回 404",
+      "invariant": "降容不向过去修改已开始的工作",
+      "module_ids": [
+        "http",
+        "catalog",
+        "supply"
+      ],
+      "steps": [
+        "读取确定录制",
+        "切分半开容量区间",
+        "记录槽位"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "replay",
+      "name": "复演策略",
+      "entry": "POST /api/ebb/runs",
+      "success": "同时保存逻辑终局和后台槽位占用",
+      "failure": "策略漏掉请求类时拒绝",
+      "invariant": "退回策略必须绑定完全相同的输入事实",
+      "module_ids": [
+        "http",
+        "input",
+        "supply",
+        "clock",
+        "caller",
+        "worker",
+        "evidence",
+        "catalog"
+      ],
+      "steps": [
+        "规范化策略",
+        "以同拍顺序复演",
+        "收集事件并持久化轮次"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "request",
+      "name": "追查请求",
+      "entry": "GET /api/ebb/runs/{id}/requests/{key}",
+      "success": "串起请求与全部尝试、阶段、超时后的释放",
+      "failure": "未知请求身份返回 404",
+      "invariant": "逻辑结束不代表物理结束",
+      "module_ids": [
+        "http",
+        "catalog",
+        "evidence",
+        "caller"
+      ],
+      "steps": [
+        "取得已存轮次",
+        "关联尝试与占槽",
+        "按原请求返回轨迹"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "pool",
+      "name": "追查资源池",
+      "entry": "GET /api/ebb/runs/{id}/pools/{key}",
+      "success": "显示调度事件、占用、容量及等待",
+      "failure": "未知资源池返回 404",
+      "invariant": "正在运行的旧工作跨降容区间保留槽位",
+      "module_ids": [
+        "http",
+        "catalog",
+        "evidence",
+        "supply",
+        "worker"
+      ],
+      "steps": [
+        "取得已存轮次",
+        "按池切分采样和事件",
+        "汇总物理占槽"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "compare",
+      "name": "对照两轮",
+      "entry": "POST /api/ebb/compare",
+      "success": "依据同一逻辑请求身份和资源池做前后对照",
+      "failure": "异源轮次拒绝对照",
+      "invariant": "分母是原始请求集，物理槽位另计",
+      "module_ids": [
+        "http",
+        "catalog",
+        "evidence",
+        "decision"
+      ],
+      "steps": [
+        "读取轮次",
+        "验证复演契约",
+        "配对前后终局和池占槽"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "gates",
+      "name": "复核放行门槛",
+      "entry": "POST /api/ebb/gates",
+      "success": "快速判定每类及时率和超时后总占槽是否合规",
+      "failure": "阈值漏掉请求类时拒绝",
+      "invariant": "没有样本的请求类不能提供及时率通过证据",
+      "module_ids": [
+        "http",
+        "catalog",
+        "evidence",
+        "decision"
+      ],
+      "steps": [
+        "读取轮次",
+        "核对类集合",
+        "计算门槛及三态结论"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "packet",
+      "name": "封存交接包",
+      "entry": "POST /api/ebb/packets",
+      "success": "内容地址绑定规范输入、策略、完整结果",
+      "failure": "不存在的演练拒绝封存",
+      "invariant": "归档应在后续重放后仍指向原始决策",
+      "module_ids": [
+        "http",
+        "catalog",
+        "evidence",
+        "handoff"
+      ],
+      "steps": [
+        "读取轮次与原始录制",
+        "封装原结果",
+        "原子写入交接对象"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "verify",
+      "name": "独立复算",
+      "entry": "POST /api/ebb/verify",
+      "success": "校验摘要并从规范输入重算完整结果",
+      "failure": "篡改证据或不支持的版本获拒",
+      "invariant": "数据摘要通过不等于复演结果正确",
+      "module_ids": [
+        "http",
+        "handoff",
+        "input",
+        "clock",
+        "evidence"
+      ],
+      "steps": [
+        "解析摘要和约定",
+        "重新复演",
+        "核对全量结果"
+      ],
+      "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "restore",
+      "name": "交接包接续",
+      "entry": "POST /api/ebb/restore",
+      "success": "异实例重建录制和轮次供后续对照",
+      "failure": "无效包不可向目录写入数据",
+      "invariant": "重放一致后才能原子恢复两个引用对象",
+      "module_ids": [
+        "http",
+        "handoff",
+        "input",
+        "clock",
+        "catalog"
+      ],
+      "steps": [
+        "先独立复算",
+        "一次写入三个关联对象",
+        "重开后仍可追查"
+      ],
+      "verification": "python3 -m examples.walk"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "state_machine",
+      "resource_lifecycle",
+      "error_propagation",
+      "batch_transaction",
+      "export_freeze",
+      "time_semantics",
+      "capacity",
+      "idempotency",
+      "policy_rules",
+      "snapshot_consistency"
+    ]
+  }
+}

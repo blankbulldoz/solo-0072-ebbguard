@@ -1,0 +1,16 @@
+<section class="section" aria-labelledby="review-title">
+  <div class="section-heading"><div><p class="eyeline">演练结果</p><h2 id="review-title">两轮策略对照</h2></div></div>
+  <form id="compare-form" class="compare-form">
+    <label>对照前<select id="before-run" required><option value="">选择轮次</option></select></label>
+    <label>对照后<select id="after-run" required><option value="">选择轮次</option></select></label>
+    <button type="submit" class="secondary">比较</button>
+  </form>
+  <div id="comparison" class="comparison" aria-live="polite"><p class="empty">选择两次同录制的复演，查看按期完成、请求差异和资源占用。</p></div>
+</section>
+<section class="section trace-section" aria-labelledby="trace-title">
+  <div class="section-heading"><div><p class="eyeline">复演明细</p><h2 id="trace-title">沿请求与资源追查</h2></div></div>
+  <div class="trace-layout">
+    <div class="trace-menu"><label>追查轮次<select id="trace-run"><option value="">选择轮次</option></select></label><label>请求<select id="trace-request"><option value="">选择请求</option></select></label><label>资源池<select id="trace-pool"><option value="">选择资源池</option></select></label></div>
+    <div id="trace" class="trace" aria-live="polite"><p class="empty">选择一个请求或资源池，查看时间轴、占槽和事件。</p></div>
+  </div>
+</section>
