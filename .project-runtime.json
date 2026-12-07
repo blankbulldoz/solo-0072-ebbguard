@@ -44,6 +44,10 @@
       "command": "python3 -m examples.walk"
     },
     {
+      "workflow_id": "assign",
+      "command": "python3 -m examples.handoff"
+    },
+    {
       "workflow_id": "packet",
       "command": "python3 -m examples.walk"
     },

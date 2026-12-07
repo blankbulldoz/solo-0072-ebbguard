@@ -26,6 +26,12 @@ python3 -m ebbguard --port 8787 --data .ebbguard/receiver.sqlite3
 
 策略用 `queues` 恰好覆盖全部池，用 `retries` 恰好覆盖全部类。`limit` 包含首次尝试，`timeout` 从本次尝试开始计算，`backoff` 是单次终结到下一次尝试的时间。队列 `waiting` 指同拍完成分派后可继续等待的数量。门槛 `min_bps` 为及时率基点，`max_after_timeout_ms` 为全体资源池的超时后槽位毫秒上界。每个请求只有一个逻辑终局，分母包含所有原始请求。没有样本的类提供「证据不足」结果。
 
+### 值守分配
+
+两轮对照下方可把回退请求（前轮按期完成、后轮未完成）分给值守小组。片段用 `key`、`label`、`start`、`end`、`pool`、`capacity` 和 `pinned` 描述：`[start,end)` 是复盘时间窗，`pool` 是片段关注的资源池，`capacity` 是这个小组最多能接几条请求，`pinned` 标记值班员置顶的小组。片段之间可以时间重叠。
+
+只要请求在任一轮中于片段内排过该池的队（含因超时或队列满而撤出的等待），或占过该池的槽（片段开始前到达、占槽越入片段也算），它就可交给这个小组。分配在每个请求至多交给一个小组的前提下先尽量多覆盖回退请求；覆盖数相同时，置顶小组优先，其次按片段编号顺序。没分到的请求标为「无触点」或「小组容量不足」，并附两轮中的排队时刻、占槽区间和资源池，便于继续追查。每个片段分别给出超时后槽位毫秒；各片段时间窗按资源池合并后另给实际总量，交叠部分只计一次。
+
 ## 同源接口
 
 前缀为 `/api/ebb/`，请求体使用 `application/json`。`id` 均为 64 位摘要，`key` 是对应请求或资源池的编号。
@@ -38,6 +44,7 @@ python3 -m ebbguard --port 8787 --data .ebbguard/receiver.sqlite3
 | POST | `runs` | `{scenario_id, policy}`，返回轮次摘要 |
 | GET | `runs/{id}`、`runs/{id}/requests/{key}`、`runs/{id}/pools/{key}` | 轮次摘要、请求证据、池证据 |
 | POST | `compare` | `{before, after}`，要求同录制及同复演规约 |
+| POST | `assignments` | `{before, after, segments}`，把回退请求按片段与名额分给值守小组 |
 | POST | `gates` | `{run_id, limits}`，返回逐类门槛及超时后占槽结论 |
 | POST | `packets` | `{run_id}`，按内容封存完整演练包 |
 | GET | `packets/{id}` | 交接包 JSON |
@@ -48,6 +55,7 @@ python3 -m ebbguard --port 8787 --data .ebbguard/receiver.sqlite3
 ```bash
 python3 -m compileall -q ebbguard examples
 python3 -m examples.walk
+python3 -m examples.handoff
 ```
 
-有界生产流程检查会启动隔离的本机实例，使用真实 HTTP 入口并输出 11 项工作流结果。它还检查同拍交割、容量降至零、空样本、异源对照、篡改交接包和重启后接续。后续自动化测试套件保持延后。
+有界生产流程检查会启动隔离的本机实例，使用真实 HTTP 入口并输出 12 项工作流结果。它还检查同拍交割、容量降至零、空样本、异源对照、篡改交接包和重启后接续。值守分配验收给两个小组各一个名额：一个回退请求两轮都能接、另一个只有一个小组能接，并用片段右边界之后才释放的后台尝试核对合并总量。后续自动化测试套件保持延后。

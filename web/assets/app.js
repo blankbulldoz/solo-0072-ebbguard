@@ -1,10 +1,11 @@
 import {api, downloadPacket, parseInput, readPacket} from './client.js';
+import {exampleSegments, showAssignments} from './assign.js';
 import {showComparison, showGate} from './comparison.js';
 import {byId, node, selectOptions, table} from './dom.js';
 import {showTrace} from './trace.js';
 
 const notice = byId('notice');
-const runSelectors = ['before-run','after-run','trace-run','gate-run','packet-run'];
+const runSelectors = ['before-run','after-run','trace-run','gate-run','packet-run','assign-before','assign-after'];
 let traceVersion = 0;
 let inputVersion = 0;
 
@@ -92,9 +93,23 @@ async function loadTrace(kind) {
 }
 
 async function compare() {
-  const result = await api('compare', {before:byId('before-run').value, after:byId('after-run').value});
+  const before = byId('before-run').value;
+  const after = byId('after-run').value;
+  const result = await api('compare', {before, after});
   showComparison(result);
+  for (const name of ['assign-before','assign-after']) {
+    if (!byId(name).value) byId(name).value = name === 'assign-before' ? before : after;
+  }
+  byId('assign-text').value ||= JSON.stringify(exampleSegments, null, 2);
   say('已比较 ' + result.total_requests + ' 个原始请求。');
+}
+
+async function assign() {
+  const result = await api('assignments', {before:byId('assign-before').value, after:byId('assign-after').value,
+    segments:parseInput(byId('assign-text'))});
+  showAssignments(result);
+  say(`已分配 ${result.summary.assigned} 个回退请求；` +
+    `无触点 ${result.summary.no_contact} 个，名额不足 ${result.summary.capacity_full} 个。`);
 }
 
 async function demo() {
@@ -109,6 +124,9 @@ async function demo() {
   byId('scenario-select').value = scenario.id;
   byId('before-run').value = before.id;
   byId('after-run').value = after.id;
+  byId('assign-before').value = before.id;
+  byId('assign-after').value = after.id;
+  byId('assign-text').value = JSON.stringify(exampleSegments, null, 2);
   await Promise.all([inspectScenario(scenario.id), focusRun(after.id)]);
   showGate(await api('gates',{run_id: after.id,limits:seed.limits}));
   await compare();
@@ -116,6 +134,11 @@ async function demo() {
 
 handle('demo','click',demo);
 handle('load-example','click',async () => { await fill(); say('已填入样例输入，可在下方调整后运行。'); });
+handle('assign-example','click',() => {
+  byId('assign-text').value = JSON.stringify(exampleSegments, null, 2);
+  say('已填入两个交叠的依赖池片段，可调整后分配。');
+});
+handle('assign-form','submit',assign);
 handle('scenario-select','change', () => inspectScenario(byId('scenario-select').value));
 handle('compare-form','submit',compare);
 handle('trace-run','change',loadTraceRun);

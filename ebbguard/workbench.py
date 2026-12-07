@@ -1,3 +1,4 @@
+from .assignments import distribute
 from .capacity import capacity_view
 from .comparison import compare
 from .gates import assess
@@ -51,6 +52,12 @@ class Workbench:
     def comparison(self, value):
         fields(value, 'before after', '策略对照')
         return compare(self.store.read('run', value['before']), self.store.read('run', value['after']))
+
+    def distribute(self, value):
+        fields(value, 'before after segments', '值守分配')
+        before = self.store.read('run', value['before'])
+        after = self.store.read('run', value['after'])
+        return distribute(before, after, self.scenario(before['scenario_id']), value['segments'])
 
     def gate(self, value):
         fields(value, 'run_id limits', '放行复核')

@@ -1,0 +1,10 @@
+<section class="section" id="handoff-groups" aria-labelledby="groups-title">
+  <div class="section-heading"><div><p class="eyeline">事故交接</p><h2 id="groups-title">把回退请求分给值守小组</h2></div></div>
+  <form id="assign-form" class="editor assign-editor">
+    <label>对照前<select id="assign-before" required><option value="">选择轮次</option></select></label>
+    <label>对照后<select id="assign-after" required><option value="">选择轮次</option></select></label>
+    <label>复盘片段<textarea id="assign-text" required spellcheck="false" placeholder="粘贴片段 JSON"></textarea></label>
+    <div class="inline-actions"><button type="submit" class="secondary">分配值守</button><button id="assign-example" type="button" class="secondary">填入片段示例</button></div>
+  </form>
+  <div id="assignments" class="comparison" aria-live="polite"><p class="empty">为同一录制的两轮对照选择片段：每个片段取时间窗、资源池和该小组最多可接请求数。</p></div>
+</section>

@@ -27,6 +27,12 @@ def integer(value, label, lower, upper):
     return value
 
 
+def flag(value, label):
+    if type(value) is not bool:
+        raise Invalid(f'{label}须为布尔值')
+    return value
+
+
 def key(value, label):
     if not isinstance(value, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}', value):
         raise Invalid(f'{label}须为 1–40 位字母、数字、短横线或下划线，首位为字母或数字')

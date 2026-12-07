@@ -68,6 +68,16 @@
       ]
     },
     {
+      "id": "assignment",
+      "name": "值守分配",
+      "responsibility": "回退请求与可重叠复盘片段的触点匹配、名额覆盖与合并占槽",
+      "paths": [
+        "ebbguard/assignments.py",
+        "web/assets/assign.js",
+        "web/fragments/assignment.html"
+      ]
+    },
+    {
       "id": "catalog",
       "name": "目录",
       "responsibility": "对象摘要，SQLite 读取、原子写入和索引",
@@ -261,6 +271,26 @@
         "计算门槛及三态结论"
       ],
       "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "assign",
+      "name": "分配值守",
+      "entry": "POST /api/ebb/assignments",
+      "success": "按片段名额尽量多覆盖回退请求，并列覆盖时置顶小组多接",
+      "failure": "异源轮次、未知资源池或重复片段编号获拒",
+      "invariant": "每个回退请求至多归一个片段；交叠片段合并占槽只计一次",
+      "module_ids": [
+        "http",
+        "decision",
+        "assignment",
+        "evidence"
+      ],
+      "steps": [
+        "读取同源两轮轮次",
+        "核对片段触点与名额",
+        "求解多对一覆盖并汇总合并占槽"
+      ],
+      "verification": "python3 -m examples.handoff"
     },
     {
       "id": "packet",

@@ -29,6 +29,7 @@ class Api:
         self.post_routes = {
             'scenarios': (201, app.admit, ()), 'runs': (201, app.launch, ('scenario_id',)),
             'compare': (200, app.comparison, ('before', 'after')), 'gates': (200, app.gate, ('run_id',)),
+            'assignments': (200, app.distribute, ('before', 'after')),
             'packets': (201, app.freeze, ('run_id',)), 'verify': (200, app.verify, ()),
             'restore': (201, app.restore, ()),
         }
