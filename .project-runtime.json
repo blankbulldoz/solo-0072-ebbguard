@@ -54,6 +54,10 @@
     {
       "workflow_id": "restore",
       "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "reservation",
+      "command": "python3 -m examples.reservation_walk"
     }
   ]
 }

@@ -14,10 +14,12 @@ def replay(scenario, policy):
     clock = Clock()
     observations = Observations(clock)
     controller = Attempts(clock, observations)
-    waiting = {row['key']: row['waiting'] for row in policy['queues']}
+    queue_rows = {row['key']: row for row in policy['queues']}
     for spec in scenario['pools']:
         name = spec['key']
-        pool = Pool(spec, waiting[name], clock, observations, controller)
+        queue = queue_rows[name]
+        pool = Pool(spec, queue['waiting'], clock, observations, controller,
+                    protection=queue.get('protection'))
         controller.pools[name] = pool
         for edge in sorted({0, *edges(spec)}):
             clock.schedule(edge, Phase.SUPPLY, (name,), pool.supply_changed)

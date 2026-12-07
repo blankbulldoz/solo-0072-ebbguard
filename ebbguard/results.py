@@ -16,6 +16,13 @@ def assemble(scenario, requests, observations):
         row = pools[hold['pool']]
         row['busy_ms'] += hold['end'] - hold['start']
         row['after_timeout_ms'] += hold['after_timeout_ms']
-    return {'requests': request_rows, 'events': observations.events, 'holds': observations.holds,
-            'samples': observations.samples, 'counts': {key: dict(value) for key, value in outcomes.items()},
-            'pools': pools, 'end': max(scenario['span'], observations.events[-1]['at'])}
+    result = {'requests': request_rows, 'events': observations.events, 'holds': observations.holds,
+              'samples': observations.samples,
+              'counts': {key: dict(value) for key, value in outcomes.items()},
+              'pools': pools, 'end': max(scenario['span'], observations.events[-1]['at'])}
+    # 仅当至少一个池配置了保护时才新增摘要键；纯旧口径轮次的结果结构与历史完全一致，
+    # 旧轮次和旧交接包可按原口径复算与核验。
+    if any(stats['quota_configured'] is not None
+           for stats in observations.reservation_stats.values()):
+        result['reservations'] = observations.reservation_stats
+    return result

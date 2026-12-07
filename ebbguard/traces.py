@@ -13,5 +13,6 @@ def pool_trace(result, key):
     if key not in result['samples']:
         raise Missing(f'没有资源池 {key}')
     return {'key': key, 'samples': result['samples'][key], 'metrics': result['pools'][key],
+            'reservation': result.get('reservations', {}).get(key),
             'events': [row for row in result['events'] if row.get('pool') == key],
             'holds': [row for row in result['holds'] if row['pool'] == key]}
