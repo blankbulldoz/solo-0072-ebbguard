@@ -1,3 +1,4 @@
+from .buckets import normalize_review, run_review
 from .capacity import capacity_view
 from .comparison import compare
 from .gates import assess
@@ -16,7 +17,7 @@ class Workbench:
         self.store = Store(database)
 
     def catalog(self):
-        return {kind + 's': self.store.list(kind) for kind in ('scenario', 'run', 'packet')}
+        return {kind + 's': self.store.list(kind) for kind in ('scenario', 'run', 'packet', 'review')}
 
     def admit(self, value):
         scenario = normalize_scenario(value)
@@ -55,6 +56,26 @@ class Workbench:
     def gate(self, value):
         fields(value, 'run_id limits', '放行复核')
         return assess(self.store.read('run', value['run_id'])['result'], value['limits'])
+
+    def review(self, value):
+        spec = normalize_review(value)
+        outcome = run_review(spec)
+        markers = {'pass': '通过明细', 'fail': '未通过明细', 'unknown': '存疑明细'}
+        for status, witness in outcome['witnesses'].items():
+            if witness is None:
+                continue
+            scenario = dict(witness['scenario'], label=f"{spec['label'][:60]} · {markers[status]}")
+            run = dict(witness['run'], scenario_id=digest(scenario))
+            scenario_id, run_id = self.store.save(
+                ('scenario', scenario, scenario['label']), ('run', run, run['policy']['label']))
+            outcome['witnesses'][status] = {'scenario_id': scenario_id, 'run_id': run_id,
+                                            'gate': witness['gate'], 'scenario': scenario}
+        outcome['order'] = spec
+        address, = self.store.save(('review', outcome, spec['label']))
+        return {'id': address, **outcome}
+
+    def get_review(self, address):
+        return self.store.read('review', address)
 
     def freeze(self, value):
         fields(value, 'run_id', '封存交接包')

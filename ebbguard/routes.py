@@ -24,11 +24,13 @@ class Api:
             (fr'runs/({ADDRESS})', app.get_run),
             (fr'runs/({ADDRESS})/requests/({KEY})', app.request_trace),
             (fr'runs/({ADDRESS})/pools/({KEY})', app.pool_trace),
+            (fr'reviews/({ADDRESS})', app.get_review),
             (fr'packets/({ADDRESS})', app.packet),
         ]
         self.post_routes = {
             'scenarios': (201, app.admit, ()), 'runs': (201, app.launch, ('scenario_id',)),
             'compare': (200, app.comparison, ('before', 'after')), 'gates': (200, app.gate, ('run_id',)),
+            'reviews': (201, app.review, ()),
             'packets': (201, app.freeze, ('run_id',)), 'verify': (200, app.verify, ()),
             'restore': (201, app.restore, ()),
         }
