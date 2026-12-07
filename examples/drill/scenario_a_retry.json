@@ -1,0 +1,21 @@
+{
+  "label": "反例甲 · 依赖池长跑占槽，后台重试潮回灌（应收重试）",
+  "span": 40,
+  "pools": [
+    {"key": "front", "slots": 2, "windows": []},
+    {"key": "dep", "slots": 3, "windows": [{"start": 6, "end": 13, "slots": 0}]}
+  ],
+  "classes": [
+    {"key": "hp", "label": "高优先级", "deadline": 10, "route": ["front", "dep"]},
+    {"key": "bg", "label": "后台批", "deadline": 30, "route": ["front", "dep"]}
+  ],
+  "requests": [
+    {"key": "bg1", "class": "bg", "at": 0, "work": [3, 3]},
+    {"key": "bg2", "class": "bg", "at": 1, "work": [3, 3]},
+    {"key": "bg3", "class": "bg", "at": 2, "work": [3, 12]},
+    {"key": "bg4", "class": "bg", "at": 3, "work": [2, 11]},
+    {"key": "hp1", "class": "hp", "at": 6, "work": [2, 2]},
+    {"key": "hp2", "class": "hp", "at": 7, "work": [2, 2]},
+    {"key": "hp3", "class": "hp", "at": 8, "work": [2, 2]}
+  ]
+}

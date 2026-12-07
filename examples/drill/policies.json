@@ -1,0 +1,38 @@
+{
+  "baseline_a": {
+    "label": "基线甲 · 宽入口 + 多重试",
+    "queues": [{"key": "front", "waiting": 4}, {"key": "dep", "waiting": 4}],
+    "retries": [{"key": "hp", "limit": 2, "timeout": 12, "backoff": 1},
+                {"key": "bg", "limit": 2, "timeout": 8, "backoff": 1}]
+  },
+  "shrink_a": {
+    "label": "干预甲-缩入口 · front waiting 4→1",
+    "queues": [{"key": "front", "waiting": 1}, {"key": "dep", "waiting": 4}],
+    "retries": [{"key": "hp", "limit": 2, "timeout": 12, "backoff": 1},
+                {"key": "bg", "limit": 2, "timeout": 8, "backoff": 1}]
+  },
+  "stop_a": {
+    "label": "干预甲-停重试 · 两类 limit 2→1",
+    "queues": [{"key": "front", "waiting": 4}, {"key": "dep", "waiting": 4}],
+    "retries": [{"key": "hp", "limit": 1, "timeout": 12, "backoff": 1},
+                {"key": "bg", "limit": 1, "timeout": 8, "backoff": 1}]
+  },
+  "baseline_b": {
+    "label": "基线乙 · 宽入口 + 多重试",
+    "queues": [{"key": "front", "waiting": 4}, {"key": "dep", "waiting": 4}],
+    "retries": [{"key": "hp", "limit": 2, "timeout": 9, "backoff": 1},
+                {"key": "bg", "limit": 2, "timeout": 9, "backoff": 1}]
+  },
+  "shrink_b": {
+    "label": "干预乙-缩入口 · front waiting 4→1",
+    "queues": [{"key": "front", "waiting": 1}, {"key": "dep", "waiting": 4}],
+    "retries": [{"key": "hp", "limit": 2, "timeout": 9, "backoff": 1},
+                {"key": "bg", "limit": 2, "timeout": 9, "backoff": 1}]
+  },
+  "stop_b": {
+    "label": "干预乙-停重试 · 两类 limit 2→1",
+    "queues": [{"key": "front", "waiting": 4}, {"key": "dep", "waiting": 4}],
+    "retries": [{"key": "hp", "limit": 1, "timeout": 9, "backoff": 1},
+                {"key": "bg", "limit": 1, "timeout": 9, "backoff": 1}]
+  }
+}

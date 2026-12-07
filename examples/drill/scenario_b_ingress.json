@@ -1,0 +1,26 @@
+{
+  "label": "反例乙 · 在途短工将释放，新到达潮冲击入口（应收入口）",
+  "span": 40,
+  "pools": [
+    {"key": "front", "slots": 2, "windows": []},
+    {"key": "dep", "slots": 3, "windows": [{"start": 6, "end": 13, "slots": 0}]}
+  ],
+  "classes": [
+    {"key": "hp", "label": "高优先级", "deadline": 12, "route": ["front", "dep"]},
+    {"key": "bg", "label": "后台批", "deadline": 30, "route": ["front", "dep"]}
+  ],
+  "requests": [
+    {"key": "bg1", "class": "bg", "at": 0, "work": [3, 3]},
+    {"key": "bg2", "class": "bg", "at": 1, "work": [3, 3]},
+    {"key": "bg3", "class": "bg", "at": 2, "work": [3, 3]},
+    {"key": "bg4", "class": "bg", "at": 3, "work": [2, 3]},
+    {"key": "hp1", "class": "hp", "at": 6, "work": [3, 2]},
+    {"key": "hp2", "class": "hp", "at": 7, "work": [3, 2]},
+    {"key": "hp3", "class": "hp", "at": 8, "work": [3, 2]},
+    {"key": "f1", "class": "bg", "at": 9, "work": [3, 7]},
+    {"key": "f2", "class": "bg", "at": 9, "work": [3, 7]},
+    {"key": "f2b", "class": "bg", "at": 9, "work": [3, 7]},
+    {"key": "f3", "class": "bg", "at": 10, "work": [3, 7]},
+    {"key": "f4", "class": "hp", "at": 20, "work": [2, 2]}
+  ]
+}
