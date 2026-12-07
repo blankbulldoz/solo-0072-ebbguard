@@ -7,7 +7,7 @@
     ".css",
     ".js"
   ],
-  "build_command": "python3 -m compileall -q ebbguard examples",
+  "build_command": "python3 -m compileall -q ebbguard examples checks",
   "run_command": "python3 -m ebbguard",
   "testing": "deferred",
   "workflow_checks": [
@@ -54,6 +54,27 @@
     {
       "workflow_id": "restore",
       "command": "python3 -m examples.walk"
+    },
+    {
+      "workflow_id": "replay",
+      "command": "python3 -m checks.run"
+    }
+  ],
+  "release_checks": [
+    {
+      "id": "overload-ordering",
+      "name": "同拍完成/超时/降容/重试检查",
+      "command": "python3 -m checks.run",
+      "covers": [
+        "replay",
+        "request",
+        "pool"
+      ],
+      "evidence": [
+        "hand_cases",
+        "boundary_sweep",
+        "fault_injection"
+      ]
     }
   ]
 }

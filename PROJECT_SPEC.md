@@ -23,4 +23,4 @@
 
 ## 运行与验证
 
-Python 标准库提供 HTTP 与 SQLite，浏览器使用原生 HTML、CSS 和 JavaScript。服务默认监听本机。所有流量是离线合成输入，系统不发出实际服务调用。构建和有界生产流程检查见 `.project-runtime.json`。常规自动化测试套件留待后续。
+Python 标准库提供 HTTP 与 SQLite，浏览器使用原生 HTML、CSS 和 JavaScript。服务默认监听本机。所有流量是离线合成输入，系统不发出实际服务调用。构建和发布前检查见 `.project-runtime.json`：`python3 -m checks.run` 以手算反例、跨边界扫描和故障注入三组证据核对同一毫秒的完成、期限、降容与重试次序。

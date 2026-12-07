@@ -179,7 +179,10 @@
         "以同拍顺序复演",
         "收集事件并持久化轮次"
       ],
-      "verification": "python3 -m examples.walk"
+      "verification": "python3 -m examples.walk",
+      "release_checks": [
+        "python3 -m checks.run"
+      ]
     },
     {
       "id": "request",
@@ -199,7 +202,10 @@
         "关联尝试与占槽",
         "按原请求返回轨迹"
       ],
-      "verification": "python3 -m examples.walk"
+      "verification": "python3 -m examples.walk",
+      "release_checks": [
+        "python3 -m checks.run"
+      ]
     },
     {
       "id": "pool",
@@ -220,7 +226,10 @@
         "按池切分采样和事件",
         "汇总物理占槽"
       ],
-      "verification": "python3 -m examples.walk"
+      "verification": "python3 -m examples.walk",
+      "release_checks": [
+        "python3 -m checks.run"
+      ]
     },
     {
       "id": "compare",
