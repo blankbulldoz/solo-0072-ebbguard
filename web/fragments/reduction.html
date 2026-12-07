@@ -1,0 +1,36 @@
+<section id="reduction" class="section red-section" aria-labelledby="red-title">
+  <div class="section-heading">
+    <div><p class="eyeline">交付依赖方前的小复现</p><h2 id="red-title">录制缩减 · 配对见证最小化</h2></div>
+    <div class="red-pack-actions">
+      <button id="red-load-joint" type="button" class="secondary">载入 · 联合删除校验例</button>
+    </div>
+  </div>
+  <p class="red-intro">选定同一录制上的旧策略与候选策略、一个必须保留的请求、一个资源池和事故窗，并给出候选相对旧策略“窗内超时后占槽”至少多出的槽位毫秒数与配对复演预算。缩减只删除可选原始请求；容量、时间和剩余请求一律照旧。搜索允许非单调删法（单删失效、联删成立），报告当前最小见证、仍可继续验证的删除前沿，以及可证明的最小性层级。</p>
+  <form id="reduction-form" class="red-form">
+    <div class="red-grid">
+      <label>必须保留请求<sup>*</sup><input id="red-keep" type="text" required spellcheck="false" placeholder="如 K"></label>
+      <label>事故资源池<sup>*</sup><input id="red-pool" type="text" required spellcheck="false" placeholder="如 p"></label>
+      <label>窗起点（毫秒，含）<input id="red-win-start" type="number" min="0" max="120000" step="1" required value="4"></label>
+      <label>窗终点（毫秒，不含）<input id="red-win-end" type="number" min="1" max="120000" step="1" required value="32"></label>
+      <label>池差值下限 min_delta（槽位毫秒）<input id="red-min-delta" type="number" min="0" max="100000000" step="1" required value="12"></label>
+      <label>配对复演预算（删除集合数）<input id="red-budget" type="number" min="1" max="100000" step="1" value="64"></label>
+    </div>
+    <label class="red-json-label">缩减作业 JSON（含录制与两套策略；上方字段会覆盖其中的保留请求/池/窗/差值/预算）
+      <textarea id="red-job-text" required spellcheck="false" placeholder="粘贴含 scenario、before、after 的缩减作业 JSON"></textarea>
+    </label>
+    <details class="red-run-mode">
+      <summary>或改用目录中同一录制的两轮策略（选择后忽略 JSON 里的策略）</summary>
+      <div class="red-run-selects">
+        <label>旧策略轮次<select id="red-before-run"><option value="">使用 JSON 内 before</option></select></label>
+        <label>候选策略轮次<select id="red-after-run"><option value="">使用 JSON 内 after</option></select></label>
+      </div>
+    </details>
+    <div class="red-submit">
+      <button id="red-submit" type="submit" class="primary">开始缩减搜索</button>
+      <span id="red-meta" class="tag">载入内置例或粘贴作业后运行。</span>
+    </div>
+  </form>
+  <div id="red-out" class="red-out" aria-live="polite">
+    <p class="empty">缩减完成后在此给出：当前最小见证与三条证据、最小性证明层级、预算用量、全部已查删除集合的景观，以及仍能继续验证的删除范围。</p>
+  </div>
+</section>

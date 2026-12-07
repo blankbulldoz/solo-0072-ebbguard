@@ -40,6 +40,10 @@
       "command": "python3 -m examples.walk"
     },
     {
+      "workflow_id": "reduce",
+      "command": "python3 -m examples.reduce_walk"
+    },
+    {
       "workflow_id": "gates",
       "command": "python3 -m examples.walk"
     },

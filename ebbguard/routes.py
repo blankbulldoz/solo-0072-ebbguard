@@ -15,23 +15,34 @@ def address(value):
 
 
 class Api:
-    def __init__(self, app, sample):
+    def __init__(self, app, sample, reduction_samples=None):
+        self.app = app
+        self.reduction_samples = reduction_samples
         self.get_routes = [
             ('catalog', app.catalog), ('sample', sample),
+            ('reduction-samples', self.reduction_sample_view),
             (fr'scenarios/({ADDRESS})', app.scenario),
             (fr'scenarios/({ADDRESS})/demand', app.demand),
             (fr'scenarios/({ADDRESS})/capacity', app.capacity),
             (fr'runs/({ADDRESS})', app.get_run),
             (fr'runs/({ADDRESS})/requests/({KEY})', app.request_trace),
             (fr'runs/({ADDRESS})/pools/({KEY})', app.pool_trace),
+            (fr'reductions/({ADDRESS})', app.get_reduction),
             (fr'packets/({ADDRESS})', app.packet),
         ]
         self.post_routes = {
             'scenarios': (201, app.admit, ()), 'runs': (201, app.launch, ('scenario_id',)),
             'compare': (200, app.comparison, ('before', 'after')), 'gates': (200, app.gate, ('run_id',)),
+            'reductions': (200, app.reduce_recording, ()),
+            'reduce': (200, app.reduce_recording, ()),
             'packets': (201, app.freeze, ('run_id',)), 'verify': (200, app.verify, ()),
             'restore': (201, app.restore, ()),
         }
+
+    def reduction_sample_view(self):
+        if self.reduction_samples is None:
+            raise Missing('没有内置录制缩减样例包')
+        return self.reduction_samples()
 
     def get(self, path):
         for expression, fn in self.get_routes:

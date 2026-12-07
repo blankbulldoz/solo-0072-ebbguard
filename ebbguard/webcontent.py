@@ -12,6 +12,16 @@ def sample():
     return decode((ROOT / 'examples' / 'frontdoor.json').read_bytes())
 
 
+def reduction_packs():
+    """内置录制缩减校验包：联合删除陷阱例（前置争抢 C + 成对候选 A/B）。"""
+    directory = ROOT / 'examples' / 'reductions'
+    packs = []
+    if directory.is_dir():
+        for path in sorted(directory.glob('*.json')):
+            packs.append(decode(path.read_bytes()))
+    return {'packs': packs}
+
+
 def asset(path):
     web = ROOT / 'web'
     if path == '/':

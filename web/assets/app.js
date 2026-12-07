@@ -161,3 +161,20 @@ handle('restore','click',async () => {
 });
 
 catalog().catch(error => say(error.message,true));
+
+window.addEventListener('ebb:open-pair', async event => {
+  const {before, after} = event.detail || {};
+  if (!before || !after) return;
+  try {
+    await catalog();
+    byId('before-run').value = before;
+    byId('after-run').value = after;
+    await compare();
+  } catch (error) {
+    say(error.message, true);
+  }
+});
+
+window.addEventListener('ebb:catalog-refresh', () => {
+  catalog().catch(error => say(error.message, true));
+});

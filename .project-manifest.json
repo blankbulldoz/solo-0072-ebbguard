@@ -68,6 +68,27 @@
       ]
     },
     {
+      "id": "reduction",
+      "name": "录制缩减",
+      "responsibility": "预算化非单调删除搜索、事故窗内超时后占槽口径、最小配对见证与最小性证明",
+      "paths": [
+        "ebbguard/reduction.py",
+        "ebbguard/identity.py",
+        "ebbguard/routes.py",
+        "ebbguard/workbench.py",
+        "ebbguard/webcontent.py",
+        "ebbguard/httpd.py",
+        "web/fragments/reduction.html",
+        "web/assets/reduction.js",
+        "web/assets/reduction.css",
+        "web/index.html",
+        "web/assets/app.js",
+        "examples/reduce_walk.py",
+        "examples/reductions/joint-contention.json",
+        "tests/test_reduction.py"
+      ]
+    },
+    {
       "id": "catalog",
       "name": "目录",
       "responsibility": "对象摘要，SQLite 读取、原子写入和索引",
@@ -261,6 +282,36 @@
         "计算门槛及三态结论"
       ],
       "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "reduce",
+      "name": "录制缩减",
+      "entry": "POST /api/ebb/reductions",
+      "success": "在预算内找到只删可选请求的最小配对见证：保留请求旧策略按期成功、候选失败，事故窗内指定池候选超时后占槽差值达标，并给出续验范围与最小性层级",
+      "failure": "保留请求或池不存在、窗越界、差值或预算非法、两套策略引用不一致、未知录制或轮次获拒",
+      "invariant": "只删除可选原始请求；容量、时间与剩余请求照旧；删除谓词非单调，单删失败不排除联删成立；预算按删除集合的配对复演计数",
+      "module_ids": [
+        "input",
+        "supply",
+        "clock",
+        "caller",
+        "worker",
+        "evidence",
+        "decision",
+        "catalog",
+        "handoff",
+        "http",
+        "reduction"
+      ],
+      "steps": [
+        "选择同一录制的旧/候选两套策略、必须保留请求、资源池与事故窗",
+        "设定配对复演预算与池差值下限",
+        "按确定次序搜索删除集合（单删、贪心、联删、成块与证明枚举）",
+        "核对三条证据与窗内超时后占槽差值并落盘见证录制和两侧轮次",
+        "给出当前最小见证、续验删除前沿与 global/inclusion/single/best_effort 证明层级",
+        "重新收录见证录制并在两边重跑，封存交接包独立复算"
+      ],
+      "verification": "python3 -m examples.reduce_walk"
     },
     {
       "id": "packet",

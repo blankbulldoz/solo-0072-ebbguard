@@ -1,0 +1,74 @@
+{
+  "id": "joint-contention",
+  "title": "联合删除校验例 · 前置争抢 C 与成对候选 A/B",
+  "story": [
+    "同一录制、同一资源池 p（单槽，无常驻降容窗）、同一事故窗 [4,32) 与差值下限 12。",
+    "K 与前置争抢请求 C 同在时刻 1 到达；同拍按请求标识定序，C 先取得唯一槽位并连续占用 [1,12)，K 排在队尾。C 是证据的前置争抢：删掉 C 后，候选策略下 K 在时刻 5 即完成成功，三条证据立即失效。",
+    "旧策略（宽限：队列上限 10，core 类 3 次尝试、单次期限 19、退避 1）下 K 等到 C 在 12 交割后于 12 分派、16 完成（时刻 16 的完成先于同拍期限事件），按期成功且两侧超时后占槽均为 0。",
+    "候选策略（收紧：队列上限 1，core 类 2 次、单次期限 5、退避 2；pair 类 2 次、单次期限 4、退避 2）下 K 第一次尝试在排队中于 6 超时，第二次尝试在 8 的同拍队尾裁减中被 queue_full 拒绝；C 的第一次尝试 6 超时后后台阶段继续占槽到 12，留下 6 槽位毫秒尾段。",
+    "A（时刻 6，阶段耗时 9）与 B（时刻 8，阶段耗时 8）是一对删除候选：只删 A（保留 B）时，B 的第二次尝试在候选下产生 [18,22) 的 4 毫秒超时尾段，窗内差值为 10 < 12；只删 B（保留 A）时，A 的第二次尝试留下 [16,21) 的 5 毫秒尾段，差值为 11 < 12；A、B 都保留的全量录制差值恰为 12（贴线成立）；联合删除 A+B 后只剩 K 与 C，C 的两次超时尾段在窗内合计 16，差值 16 >= 12，得到最小见证 {K,C}。",
+    "因此该例的删除景观为：空删除集成立（差值 12）；单删 A 不成立（10）；单删 B 不成立（11）；联删 A+B 成立（16）；删 C 一律不成立（候选下 K 变成功）。预算 64 可穷尽全部 2^3=8 个删除集合，证明全局基数最小。"
+  ],
+  "label": "联合删除校验例",
+  "scenario": {
+    "label": "联合删除 · 前置争抢与成对候选",
+    "span": 80,
+    "pools": [
+      {"key": "p", "slots": 1, "windows": []}
+    ],
+    "classes": [
+      {"key": "core", "label": "交互核心", "deadline": 34, "route": ["p"]},
+      {"key": "pair", "label": "成对候选", "deadline": 28, "route": ["p"]}
+    ],
+    "requests": [
+      {"key": "K", "class": "core", "at": 1, "work": [4]},
+      {"key": "C", "class": "core", "at": 1, "work": [11]},
+      {"key": "A", "class": "pair", "at": 6, "work": [9]},
+      {"key": "B", "class": "pair", "at": 8, "work": [8]}
+    ]
+  },
+  "before": {
+    "label": "旧策略 · 宽限长超时",
+    "queues": [
+      {"key": "p", "waiting": 10}
+    ],
+    "retries": [
+      {"key": "core", "limit": 3, "timeout": 19, "backoff": 1},
+      {"key": "pair", "limit": 1, "timeout": 8, "backoff": 1}
+    ]
+  },
+  "after": {
+    "label": "候选 · 收紧短超时",
+    "queues": [
+      {"key": "p", "waiting": 1}
+    ],
+    "retries": [
+      {"key": "core", "limit": 2, "timeout": 5, "backoff": 2},
+      {"key": "pair", "limit": 2, "timeout": 4, "backoff": 2}
+    ]
+  },
+  "keep": "K",
+  "pool": "p",
+  "window": {"start": 4, "end": 32},
+  "min_delta": 12,
+  "budget": 64,
+  "expect": {
+    "kind": "ebb-recording-reduction-v1",
+    "witness_deleted": ["A", "B"],
+    "witness_retained": ["C", "K"],
+    "witness_request_count": 2,
+    "minimality_level": "global",
+    "probes_used": 8,
+    "evaluated_sets": 8,
+    "landscape": {
+      "": {"passed": true, "delta_ms": 12, "keep_before": "ok@16", "keep_after": "queue_full@8"},
+      "A": {"passed": false, "delta_ms": 10, "keep_before": "ok@16", "keep_after": "queue_full@8"},
+      "B": {"passed": false, "delta_ms": 11, "keep_before": "ok@16", "keep_after": "queue_full@8"},
+      "A+B": {"passed": true, "delta_ms": 16, "keep_before": "ok@16", "keep_after": "queue_full@8"},
+      "C": {"passed": false, "delta_ms": 5, "keep_before": "ok@5", "keep_after": "ok@5"},
+      "A+C": {"passed": false, "delta_ms": 10, "keep_before": "ok@5", "keep_after": "ok@5"},
+      "B+C": {"passed": false, "delta_ms": 12, "keep_before": "ok@5", "keep_after": "ok@5"},
+      "A+B+C": {"passed": false, "delta_ms": 0, "keep_before": "ok@5", "keep_after": "ok@5"}
+    }
+  }
+}

@@ -141,7 +141,7 @@ def main():
             print('独立复算 · 独立实例确认原始结果，重新计算外层摘要的错误结果仍获拒')
 
             exchange(base, 'restore', forged, 400)
-            assert exchange(base, 'catalog') == {'scenarios':[], 'runs':[], 'packets':[]}
+            assert exchange(base, 'catalog') == {'scenarios': [], 'runs': [], 'packets': [], 'reductions': []}
             restore = exchange(base, 'restore', packet, 201)
             assert restore == {'scenario_id':address, 'run_id':after, 'packet_id':archived['id']}
         with instance(path / 'receiver.sqlite3') as reopened:
