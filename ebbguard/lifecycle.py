@@ -9,6 +9,7 @@ class Request:
     attempts: list = field(default_factory=list)
     result: str = 'open'
     ended: int | None = None
+    quota_entry: object = None
 
     @property
     def key(self):

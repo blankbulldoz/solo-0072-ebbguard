@@ -1,11 +1,12 @@
 from .identity import digest
 from .input_fields import Invalid, fields
-from .replay import RULESET
+from .replay import QUOTA_RULESET, RULESET
 from .runs import run_record
 from .scenarios import normalize_scenario
 
 
 FORMAT = 'ebb-packet-v1'
+SUPPORTED_RULESETS = (RULESET, QUOTA_RULESET)
 
 
 def make_packet(scenario, run):
@@ -18,7 +19,7 @@ def validate_packet(packet):
     if packet['format'] != FORMAT:
         raise Invalid('不支持的交接包格式')
     run = fields(packet['run'], 'ruleset scenario_id policy result', '交接包轮次')
-    if run['ruleset'] != RULESET:
+    if run['ruleset'] not in SUPPORTED_RULESETS:
         raise Invalid('此实例不支持包内的复演规约')
     unsigned = {key: value for key, value in packet.items() if key != 'digest'}
     if digest(unsigned) != packet['digest']:

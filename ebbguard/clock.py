@@ -9,6 +9,10 @@ class Phase(IntEnum):
     TIMEOUT = 2
     SUPPLY = 3
     ARRIVAL = 4
+    QUOTA_REFILL = 5
+    # 额度申请失效安排在补给之后：同拍先补给仲裁（含同拍到点失效的判定），
+    # 再处理纯等待到点的失效，保证轨迹顺序与口径一致。
+    QUOTA_EXPIRE = 6
 
 
 class Clock:

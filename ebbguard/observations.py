@@ -10,7 +10,7 @@ class Observations:
         if attempt is not None:
             row.update(request=attempt.request.key, attempt=attempt.number, stage=attempt.stage + 1)
         elif request is not None:
-            row['request'] = request.key
+            row['request'] = request.key if not isinstance(request, str) else request
         if pool is not None:
             row['pool'] = pool
         self.events.append(row)

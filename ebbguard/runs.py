@@ -1,15 +1,20 @@
 from .identity import digest
 from .policies import normalize_policy
-from .replay import RULESET, replay
+from .replay import QUOTA_RULESET, RULESET, replay
 
 
 def run_record(scenario, policy_value):
     policy = normalize_policy(policy_value, scenario)
-    return {'ruleset': RULESET, 'scenario_id': digest(scenario), 'policy': policy, 'result': replay(scenario, policy)}
+    ruleset = QUOTA_RULESET if 'quota' in policy else RULESET
+    return {'ruleset': ruleset, 'scenario_id': digest(scenario),
+            'policy': policy, 'result': replay(scenario, policy)}
 
 
 def run_view(run, address):
     result = run['result']
-    return {'id': address, 'scenario_id': run['scenario_id'], 'ruleset': run['ruleset'],
+    view = {'id': address, 'scenario_id': run['scenario_id'], 'ruleset': run['ruleset'],
             'policy': run['policy'], 'counts': result['counts'], 'pools': result['pools'],
-            'requests': result['requests'], 'end': result['end']}
+            'requests': result['requests'], 'events': result['events'], 'end': result['end']}
+    if 'quota' in result:
+        view['quota'] = result['quota']
+    return view

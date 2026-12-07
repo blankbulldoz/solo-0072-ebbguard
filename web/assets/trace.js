@@ -3,16 +3,24 @@ import {outcomes} from './comparison.js';
 
 const events = {arrival:'原始到达', attempt:'开始尝试', queued:'进入等待', dequeued:'撤出等待',
   started:'占用槽位', completed_stage:'释放槽位', rejected:'超过等待上限', attempt_ended:'尝试终结',
-  request_ended:'请求终结', retry_scheduled:'安排重试', capacity:'容量变化'};
+  request_ended:'请求终结', retry_scheduled:'安排重试', capacity:'容量变化',
+  quota_refill:'额度补给', quota_waiting:'等待共享额度', quota_granted:'授予共享额度',
+  quota_expired:'额度申请失效'};
 
 function eventDetails(row) {
   if ('result' in row) return outcomes[row.result];
+  if ('rule' in row) return `规则 ${row.rule} · 余量 ${row.balance}`;
+  if (row.event === 'quota_refill') return `补 ${row.amount} · 余量 ${row.balance}`;
+  if (row.event === 'quota_waiting') return `退避结束 ${row.ready_at} ms · 最迟等到 ${row.wait_expires_at} ms`;
+  if (row.event === 'quota_expired') return `${expiryReasons[row.reason] ?? row.reason} · ${row.ready_at}–${row.expired_at} ms`;
   if ('due' in row) return '下一次 ' + row.due + ' ms';
   if ('finish' in row) return '计划释放 ' + row.finish + ' ms';
   if ('slots' in row) return `容量 ${row.slots} · 正在占用 ${row.busy}`;
   if (row.detached) return '尝试已终结，此时释放后台工作';
   return '—';
 }
+
+const expiryReasons = {caller_deadline:'调用方期限同拍失效', max_wait:'超过退避后等待上限'};
 
 function track(hold, basis) {
   const lane = node('div', undefined, 'lane');
