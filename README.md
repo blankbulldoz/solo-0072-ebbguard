@@ -26,6 +26,24 @@ python3 -m ebbguard --port 8787 --data .ebbguard/receiver.sqlite3
 
 策略用 `queues` 恰好覆盖全部池，用 `retries` 恰好覆盖全部类。`limit` 包含首次尝试，`timeout` 从本次尝试开始计算，`backoff` 是单次终结到下一次尝试的时间。队列 `waiting` 指同拍完成分派后可继续等待的数量。门槛 `min_bps` 为及时率基点，`max_after_timeout_ms` 为全体资源池的超时后槽位毫秒上界。每个请求只有一个逻辑终局，分母包含所有原始请求。没有样本的类提供「证据不足」结果。
 
+## 带副作用的写链路
+
+请求类可用 `commit_stage` 标明哪一段会提交副作用：取 `0` 表示只读类，取路由末段序号（如两段路由取 `2`）表示写入类。写入类的同键请求在该阶段前先经过按请求类隔离的同键操作登记处：
+
+- 任一时刻每个 `(请求类, 键)` 至多有一个写入；后到的重复请求按 `duplicate` 约定处置，`wait` 为等待并共享同一结果，`backoff` 为立即取得可重试的 `write_busy`。
+- 只有副作用阶段实际完成才算提交，提交可晚于发起它的尝试超时；超时后的后台写入继续占槽直到提交。
+- 提交结果保留 `retain_ms` 毫秒，期内同键命中旧结果不再占用写池；到期同拍先交割过期，再允许同键发起新操作。
+- 等待共享的请求仍受各自的调用方期限约束；同拍提交先于期限处理，先到期者按期限终局，不会被延后的提交改写。
+- 原始请求允许在同一请求类内复用同一编号，复演按同拍 `(到达, 类, 键)` 次序赋予从 1 起的到达序号 `occ`，事件、台账和追查都带序号，跨类同键互不影响。
+
+轮次结果的 `writes` 给出写操作台账 `ledger`（发起到达、开写、提交、保留到期、等待与复用分别落在哪个请求）与汇总 `summary`（副作用次数、共享等待数、保留期复用数、写池清单）。副作用次数与写池物理占槽逐条相等，可与调用方结果、池采样的 `busy` 各自核对。
+
+双池写保护样例在 `examples/writechain.json`，覆盖首次尝试在写池先超时、重试与同键新请求在提交前到达、提交与到达同拍、保留期边缘以及退避忙碌和跨类同键隔离。本机核对：
+
+```bash
+python3 -m examples.write_walk
+```
+
 ## 同源接口
 
 前缀为 `/api/ebb/`，请求体使用 `application/json`。`id` 均为 64 位摘要，`key` 是对应请求或资源池的编号。
@@ -37,6 +55,7 @@ python3 -m ebbguard --port 8787 --data .ebbguard/receiver.sqlite3
 | GET | `scenarios/{id}`、`scenarios/{id}/demand`、`scenarios/{id}/capacity` | 录制、原始到达、容量片段 |
 | POST | `runs` | `{scenario_id, policy}`，返回轮次摘要 |
 | GET | `runs/{id}`、`runs/{id}/requests/{key}`、`runs/{id}/pools/{key}` | 轮次摘要、请求证据、池证据 |
+| GET | `runs/{id}/classes/{class}/requests/{key}`（可再附 `/occ/{n}`） | 按请求类追查同键请求组或某次到达 |
 | POST | `compare` | `{before, after}`，要求同录制及同复演规约 |
 | POST | `gates` | `{run_id, limits}`，返回逐类门槛及超时后占槽结论 |
 | POST | `packets` | `{run_id}`，按内容封存完整演练包 |
@@ -48,6 +67,7 @@ python3 -m ebbguard --port 8787 --data .ebbguard/receiver.sqlite3
 ```bash
 python3 -m compileall -q ebbguard examples
 python3 -m examples.walk
+python3 -m examples.write_walk
 ```
 
-有界生产流程检查会启动隔离的本机实例，使用真实 HTTP 入口并输出 11 项工作流结果。它还检查同拍交割、容量降至零、空样本、异源对照、篡改交接包和重启后接续。后续自动化测试套件保持延后。
+有界生产流程检查会启动隔离的本机实例，使用真实 HTTP 入口并输出 11 项工作流结果。它还检查同拍交割、容量降至零、空样本、异源对照、篡改交接包和重启后接续。写链路检查独立核对副作用次数、调用方写角色、保留期边缘与写池占用。后续自动化测试套件保持延后。

@@ -12,6 +12,22 @@
   "testing": "deferred",
   "workflow_checks": [
     {
+      "workflow_id": "write_side_effects",
+      "command": "python3 -m examples.write_walk"
+    },
+    {
+      "workflow_id": "write_caller_outcomes",
+      "command": "python3 -m examples.write_walk"
+    },
+    {
+      "workflow_id": "write_pool_occupancy",
+      "command": "python3 -m examples.write_walk"
+    },
+    {
+      "workflow_id": "write_retention_edge",
+      "command": "python3 -m examples.write_walk"
+    },
+    {
       "workflow_id": "admit",
       "command": "python3 -m examples.walk"
     },

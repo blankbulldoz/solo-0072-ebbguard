@@ -23,6 +23,10 @@ class Api:
             (fr'scenarios/({ADDRESS})/capacity', app.capacity),
             (fr'runs/({ADDRESS})', app.get_run),
             (fr'runs/({ADDRESS})/requests/({KEY})', app.request_trace),
+            (fr'runs/({ADDRESS})/requests/({KEY})/occ/([1-9][0-9]*)', app.request_trace),
+            (fr'runs/({ADDRESS})/classes/({KEY})/requests/({KEY})', app.class_request_trace),
+            (fr'runs/({ADDRESS})/classes/({KEY})/requests/({KEY})/occ/([1-9][0-9]*)',
+             app.class_request_trace),
             (fr'runs/({ADDRESS})/pools/({KEY})', app.pool_trace),
             (fr'packets/({ADDRESS})', app.packet),
         ]

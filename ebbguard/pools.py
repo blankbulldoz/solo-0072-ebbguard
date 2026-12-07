@@ -40,6 +40,8 @@ class Pool:
             finish = start + attempt.request.spec['work'][attempt.stage]
             self.busy += 1
             self.observations.event('started', attempt=attempt, pool=self.key, finish=finish)
+            if self.controller.writes is not None:
+                self.controller.writes.stage_started(attempt)
             self.clock.schedule(finish, Phase.COMPLETE, attempt.identity, self.complete, attempt, start)
         rejected = list(self.waiting.values())[self.waiting_limit:]
         for attempt in rejected:

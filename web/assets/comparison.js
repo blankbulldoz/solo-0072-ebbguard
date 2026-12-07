@@ -1,6 +1,7 @@
 import {byId, details, node, table} from './dom.js';
 
-export const outcomes = {ok: '按期完成', deadline: '调用方期限已到', attempt_timeout: '单次尝试超时', queue_full: '队列拒绝'};
+export const outcomes = {ok: '按期完成', deadline: '调用方期限已到', attempt_timeout: '单次尝试超时',
+  queue_full: '队列拒绝', write_busy: '同键写入忙碌，可重试'};
 export const verdicts = {pass: '通过', fail: '未通过', unknown: '证据不足'};
 
 function totalOK(counts) {

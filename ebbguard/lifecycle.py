@@ -6,6 +6,7 @@ class Request:
     spec: dict
     kind: dict
     retry: dict
+    occ: int = 1
     attempts: list = field(default_factory=list)
     result: str = 'open'
     ended: int | None = None
@@ -13,6 +14,10 @@ class Request:
     @property
     def key(self):
         return self.spec['key']
+
+    @property
+    def order(self):
+        return self.key, self.occ
 
     @property
     def deadline(self):
@@ -31,8 +36,13 @@ class Attempt:
 
     @property
     def identity(self):
-        return self.request.key, self.number
+        return self.request.key, self.request.occ, self.number
 
     @property
     def pool(self):
         return self.request.kind['route'][self.stage]
+
+    @property
+    def commit_stage(self):
+        marker = self.request.kind.get('commit_stage') or 0
+        return marker > 0 and marker == self.stage + 1

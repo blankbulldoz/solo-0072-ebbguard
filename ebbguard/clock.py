@@ -5,10 +5,11 @@ from itertools import count
 
 class Phase(IntEnum):
     COMPLETE = 0
-    DEADLINE = 1
-    TIMEOUT = 2
-    SUPPLY = 3
-    ARRIVAL = 4
+    EXPIRY = 1
+    DEADLINE = 2
+    TIMEOUT = 3
+    SUPPLY = 4
+    ARRIVAL = 5
 
 
 class Clock:

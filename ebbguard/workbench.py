@@ -42,8 +42,13 @@ class Workbench:
     def get_run(self, address):
         return run_view(self.store.read('run', address), address)
 
-    def request_trace(self, run, key):
-        return request_trace(self.store.read('run', run)['result'], key)
+    def request_trace(self, run, key, occ=None):
+        return request_trace(self.store.read('run', run)['result'], key,
+                             int(occ) if occ is not None else None)
+
+    def class_request_trace(self, run, class_key, key, occ=None):
+        return request_trace(self.store.read('run', run)['result'], key,
+                             int(occ) if occ is not None else None, class_key)
 
     def pool_trace(self, run, key):
         return pool_trace(self.store.read('run', run)['result'], key)

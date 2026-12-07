@@ -7,6 +7,7 @@ const notice = byId('notice');
 const runSelectors = ['before-run','after-run','trace-run','gate-run','packet-run'];
 let traceVersion = 0;
 let inputVersion = 0;
+let traceRun = null;
 
 function say(text, error = false) {
   notice.textContent = text;
@@ -73,6 +74,7 @@ async function loadTraceRun() {
   if (version !== traceVersion) return;
   selectOptions(byId('trace-request'), run ? run.requests.map(r => ({id:r.key,label:r.key})) : [], '选择请求');
   selectOptions(byId('trace-pool'), run ? Object.keys(run.pools).map(key => ({id:key,label:key})) : [], '选择资源池');
+  traceRun = run;
   byId('trace-pool').value = '';
   byId('trace-request').value = run ? run.requests[0].key : '';
   await loadTrace('requests');
@@ -88,7 +90,7 @@ async function loadTrace(kind) {
     return;
   }
   const result = await api(`runs/${id}/${kind}/${encodeURIComponent(selection)}`);
-  if (version === traceVersion) showTrace(result);
+  if (version === traceVersion) showTrace(result, traceRun);
 }
 
 async function compare() {

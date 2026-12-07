@@ -5,9 +5,11 @@ from .lifecycle import Request
 from .observations import Observations
 from .pools import Pool
 from .results import assemble
+from .traffic import occurrences
+from .writes import WriteRegistry
 
 
-RULESET = 'ebb-replay-v1'
+RULESET = 'ebb-replay-v2'
 
 
 def replay(scenario, policy):
@@ -24,12 +26,20 @@ def replay(scenario, policy):
 
     classes = {row['key']: row for row in scenario['classes']}
     retry = {row['key']: row for row in policy['retries']}
-    requests = [Request(row, classes[row['class']], retry[row['class']]) for row in scenario['requests']]
+    write_classes = {name for name, kind in classes.items() if kind['commit_stage']}
+    registry = WriteRegistry(clock, observations, controller, classes, retry) if write_classes else None
+    controller.writes = registry
+    occ_marks = occurrences(scenario)
+    requests = []
+    for index, row in enumerate(scenario['requests']):
+        occ, _ = occ_marks[index]
+        requests.append(Request(row, classes[row['class']], retry[row['class']], occ=occ))
     for request in requests:
-        clock.schedule(request.spec['at'], Phase.ARRIVAL, (request.key, 1), controller.arrive, request)
+        clock.schedule(request.spec['at'], Phase.ARRIVAL, (request.key, request.occ, 1),
+                       controller.arrive, request)
 
     for _ in clock.ticks():
         for pool in controller.pools.values():
             pool.settle()
 
-    return assemble(scenario, requests, observations)
+    return assemble(scenario, requests, observations, registry)

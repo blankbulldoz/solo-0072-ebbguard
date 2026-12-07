@@ -44,14 +44,15 @@ def boundary_run(base):
     scenario = {
         'label': '同拍交割与关闭容量', 'span': 8,
         'pools': [{'key':'p','slots':1,'windows':[{'start':3,'end':5,'slots':0}]}],
-        'classes': [{'key':'active','label':'交互请求','deadline':3,'route':['p']},
-                    {'key':'idle','label':'空样本类','deadline':4,'route':['p']}],
+        'classes': [{'key':'active','label':'交互请求','deadline':3,'route':['p'],'commit_stage':0},
+                    {'key':'idle','label':'空样本类','deadline':4,'route':['p'],'commit_stage':0}],
         'requests': [{'key':'arrive','class':'active','at':3,'work':[1]},
                      {'key':'complete','class':'active','at':0,'work':[3]}],
     }
     address = exchange(base, 'scenarios', scenario, 201)['id']
     policy = {'label':'同拍对照', 'queues':[{'key':'p','waiting':1}], 'retries':[
-        {'key':'active','limit':1,'timeout':3,'backoff':1}, {'key':'idle','limit':1,'timeout':3,'backoff':1}]}
+        {'key':'active','limit':1,'timeout':3,'backoff':1,'retain_ms':0,'duplicate':'wait'},
+        {'key':'idle','limit':1,'timeout':3,'backoff':1,'retain_ms':0,'duplicate':'wait'}]}
     run = exchange(base,'runs',{'scenario_id':address,'policy':policy},201)
     assert [(r['key'],r['result'],r['ended']) for r in run['requests']] == [
         ('complete','ok',3), ('arrive','ok',6)]

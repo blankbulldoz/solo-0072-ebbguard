@@ -12,4 +12,4 @@ def run_view(run, address):
     result = run['result']
     return {'id': address, 'scenario_id': run['scenario_id'], 'ruleset': run['ruleset'],
             'policy': run['policy'], 'counts': result['counts'], 'pools': result['pools'],
-            'requests': result['requests'], 'end': result['end']}
+            'writes': result['writes'], 'requests': result['requests'], 'end': result['end']}

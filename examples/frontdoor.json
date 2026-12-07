@@ -7,8 +7,8 @@
       {"key": "index", "slots": 2, "windows": [{"start": 5, "end": 13, "slots": 0}, {"start": 13, "end": 18, "slots": 1}]}
     ],
     "classes": [
-      {"key": "lookup", "label": "交互查询", "deadline": 12, "route": ["front", "index"]},
-      {"key": "refresh", "label": "后台刷新", "deadline": 18, "route": ["front", "index"]}
+      {"key": "lookup", "label": "交互查询", "deadline": 12, "route": ["front", "index"], "commit_stage": 0},
+      {"key": "refresh", "label": "后台刷新", "deadline": 18, "route": ["front", "index"], "commit_stage": 0}
     ],
     "requests": [
       {"key": "q-first", "class": "lookup", "at": 0, "work": [2, 4]},
@@ -28,12 +28,18 @@
   "before": {
     "label": "当前 · 短退避",
     "queues": [{"key":"front","waiting":4},{"key":"index","waiting":4}],
-    "retries": [{"key":"lookup","limit":3,"timeout":5,"backoff":1},{"key":"refresh","limit":2,"timeout":6,"backoff":1}]
+    "retries": [
+      {"key":"lookup","limit":3,"timeout":5,"backoff":1,"retain_ms":0,"duplicate":"wait"},
+      {"key":"refresh","limit":2,"timeout":6,"backoff":1,"retain_ms":0,"duplicate":"wait"}
+    ]
   },
   "after": {
     "label": "候选 · 收紧重试",
     "queues": [{"key":"front","waiting":4},{"key":"index","waiting":2}],
-    "retries": [{"key":"lookup","limit":2,"timeout":7,"backoff":3},{"key":"refresh","limit":1,"timeout":12,"backoff":2}]
+    "retries": [
+      {"key":"lookup","limit":2,"timeout":7,"backoff":3,"retain_ms":0,"duplicate":"wait"},
+      {"key":"refresh","limit":1,"timeout":12,"backoff":2,"retain_ms":0,"duplicate":"wait"}
+    ]
   },
   "limits": {
     "timely": [{"key":"lookup","min_bps":3300},{"key":"refresh","min_bps":2000}],
