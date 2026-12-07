@@ -12,6 +12,16 @@ def sample():
     return decode((ROOT / 'examples' / 'frontdoor.json').read_bytes())
 
 
+def trial_packs():
+    """内置的两组档位试算录制包：入口尖峰组与下游降容组。"""
+    directory = ROOT / 'examples' / 'trials'
+    packs = []
+    if directory.is_dir():
+        for path in sorted(directory.glob('*.json')):
+            packs.append(decode(path.read_bytes()))
+    return {'packs': packs}
+
+
 def asset(path):
     web = ROOT / 'web'
     if path == '/':

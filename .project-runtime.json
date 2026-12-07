@@ -44,6 +44,10 @@
       "command": "python3 -m examples.walk"
     },
     {
+      "workflow_id": "tier-sweep",
+      "command": "python3 -m examples.sweep_walk"
+    },
+    {
       "workflow_id": "packet",
       "command": "python3 -m examples.walk"
     },

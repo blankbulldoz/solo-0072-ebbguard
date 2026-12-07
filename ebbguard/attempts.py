@@ -13,6 +13,14 @@ class Attempts:
         self.clock.schedule(request.deadline, Phase.DEADLINE, (request.key,), self.deadline, request)
         self.begin(request)
 
+    def block_entry(self, request, entry=None):
+        """入口档位拦截：计入原始分母，但不产生任何尝试。"""
+        entry = entry or {}
+        request.result = 'entry_blocked'
+        request.ended = self.clock.now
+        self.observations.event('entry_blocked', request=request,
+                                window=entry.get('window'), rank=entry.get('rank'))
+
     def begin(self, request):
         if request.result != 'open':
             return

@@ -1,0 +1,84 @@
+{
+  "pack": "ebb-tier-pack-v1",
+  "id": "entry-spike",
+  "name": "入口尖峰组",
+  "purpose": "同一拍涌入的入口尖峰；小档因拦截计入分母被及时率拒绝，中档出现重试收敛导致合格档位不连续，大档被超时后占槽拒绝。",
+  "window_ms": 20,
+  "tier_min": 1,
+  "tier_max": 16,
+  "max_replays": null,
+  "policy": {
+    "label": "入口尖峰 · 原重试策略",
+    "queues": [
+      {"key": "front", "waiting": 40},
+      {"key": "index", "waiting": 40}
+    ],
+    "retries": [
+      {"key": "spike", "limit": 3, "timeout": 32, "backoff": 4}
+    ]
+  },
+  "limits": {
+    "timely": [
+      {"key": "spike", "min_bps": 3000}
+    ],
+    "max_after_timeout_ms": 10
+  },
+  "scenarios": [
+    {
+      "label": "入口尖峰 · 重试收敛的非连续合格档",
+      "span": 120,
+      "pools": [
+        {"key": "front", "slots": 4, "windows": []},
+        {"key": "index", "slots": 1, "windows": [
+          {"start": 16, "end": 36, "slots": 0}
+        ]}
+      ],
+      "classes": [
+        {"key": "spike", "label": "同拍尖峰请求", "deadline": 90, "route": ["front", "index"]}
+      ],
+      "requests": [
+        {"key": "s01", "class": "spike", "at": 0, "work": [2, 10]},
+        {"key": "s02", "class": "spike", "at": 0, "work": [2, 14]},
+        {"key": "s03", "class": "spike", "at": 0, "work": [4, 8]},
+        {"key": "s04", "class": "spike", "at": 0, "work": [2, 18]},
+        {"key": "s05", "class": "spike", "at": 0, "work": [4, 12]},
+        {"key": "s06", "class": "spike", "at": 0, "work": [2, 10]},
+        {"key": "s07", "class": "spike", "at": 0, "work": [2, 10]},
+        {"key": "s08", "class": "spike", "at": 0, "work": [2, 14]},
+        {"key": "s09", "class": "spike", "at": 0, "work": [4, 8]},
+        {"key": "s10", "class": "spike", "at": 0, "work": [2, 18]},
+        {"key": "s11", "class": "spike", "at": 0, "work": [4, 12]},
+        {"key": "s12", "class": "spike", "at": 0, "work": [2, 10]},
+        {"key": "s13", "class": "spike", "at": 0, "work": [2, 10]},
+        {"key": "s14", "class": "spike", "at": 0, "work": [2, 14]},
+        {"key": "s15", "class": "spike", "at": 0, "work": [4, 8]},
+        {"key": "s16", "class": "spike", "at": 0, "work": [2, 18]}
+      ]
+    },
+    {
+      "label": "入口尖峰 · 较温和的对照录制",
+      "span": 120,
+      "pools": [
+        {"key": "front", "slots": 4, "windows": []},
+        {"key": "index", "slots": 2, "windows": [
+          {"start": 20, "end": 40, "slots": 1}
+        ]}
+      ],
+      "classes": [
+        {"key": "spike", "label": "同拍尖峰请求", "deadline": 90, "route": ["front", "index"]}
+      ],
+      "requests": [
+        {"key": "m01", "class": "spike", "at": 0, "work": [1, 4]},
+        {"key": "m02", "class": "spike", "at": 0, "work": [1, 5]},
+        {"key": "m03", "class": "spike", "at": 0, "work": [2, 4]},
+        {"key": "m04", "class": "spike", "at": 0, "work": [1, 6]},
+        {"key": "m05", "class": "spike", "at": 0, "work": [2, 5]},
+        {"key": "m06", "class": "spike", "at": 0, "work": [1, 4]},
+        {"key": "m07", "class": "spike", "at": 0, "work": [1, 5]},
+        {"key": "m08", "class": "spike", "at": 0, "work": [2, 4]},
+        {"key": "m09", "class": "spike", "at": 0, "work": [1, 6]},
+        {"key": "m10", "class": "spike", "at": 0, "work": [2, 5]}
+      ]
+    }
+  ]
+}

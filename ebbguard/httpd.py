@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from .identity import decode, encoded
 from .input_fields import Invalid, Missing
 from .routes import Api, PREFIX
-from .webcontent import asset, sample
+from .webcontent import asset, sample, trial_packs
 from .workbench import Workbench
 
 
@@ -72,5 +72,5 @@ class Handler(BaseHTTPRequestHandler):
 def server(host, port, database, *, handler=Handler):
     application = Workbench(database)
     instance = ThreadingHTTPServer((host, port), handler)
-    instance.api = Api(application, sample)
+    instance.api = Api(application, sample, trial_packs)
     return instance

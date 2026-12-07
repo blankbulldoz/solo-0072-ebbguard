@@ -1,0 +1,37 @@
+<section id="tier" class="section tier-section" aria-labelledby="tier-title">
+  <div class="section-heading">
+    <div><p class="eyeline">发布前选档</p><h2 id="tier-title">入口放量档位试算</h2></div>
+    <div class="tier-pack-actions">
+      <button id="tier-load-spike" type="button" class="secondary">载入 · 入口尖峰组</button>
+      <button id="tier-load-down" type="button" class="secondary">载入 · 下游降容组</button>
+    </div>
+  </div>
+  <p class="tier-intro">勾选一份或多份同链路录制，给出固定长度毫秒窗与整数档位区间。每个窗沿用同拍先后只放行前 N 个原始请求；被挡请求仍计入该类及时率分母，但本身不产生尝试；已入场请求继续按所选策略执行与重试。逐档独立复演，合格档位允许不连续。</p>
+  <form id="tier-form" class="tier-form">
+    <fieldset class="tier-recordings">
+      <legend>选择录制（一份试算可含多份；策略与门槛须恰好覆盖所选录制的全部池与类）</legend>
+      <div id="tier-scenario-list" class="tier-checks"><p class="empty">目录中还没有录制；可点上方“载入”按钮一键收录两组验证录制。</p></div>
+      <div class="inline-actions tier-check-actions">
+        <button type="button" id="tier-check-all" class="secondary tiny">全选当前目录</button>
+        <button type="button" id="tier-check-none" class="secondary tiny">全部清空</button>
+      </div>
+    </fieldset>
+    <div class="tier-grid">
+      <label>固定窗长（毫秒）<input id="tier-window" type="number" min="1" max="120000" step="1" required value="20"></label>
+      <label>最低档位 N<sub>min</sub><input id="tier-min" type="number" min="0" max="400" step="1" required value="1"></label>
+      <label>最高档位 N<sub>max</sub><input id="tier-max" type="number" min="0" max="400" step="1" required value="16"></label>
+      <label>复演预算（次完整复演，留空为全量）<input id="tier-budget" type="number" min="1" max="10000" step="1" placeholder="不限"></label>
+    </div>
+    <div class="input-grid tier-json-grid">
+      <label>试算策略 JSON（已入场请求按此策略执行与重试）<textarea id="tier-policy" required spellcheck="false" placeholder="粘贴策略 JSON"></textarea></label>
+      <label>放行门槛 JSON（逐类及时率基点 + 超时后槽位毫秒上界）<textarea id="tier-limits" required spellcheck="false" placeholder="粘贴门槛 JSON"></textarea></label>
+    </div>
+    <div class="tier-submit">
+      <button type="submit" class="primary">开始档位试算</button>
+      <span id="tier-run-meta" class="tag"></span>
+    </div>
+  </form>
+  <div id="tier-out" class="tier-out" aria-live="polite">
+    <p class="empty">试算后在此给出：最高有证据的安全档位、每个已证伪档位的反例、尚未确认的区间，以及区间内是否还可能出现更高档位。</p>
+  </div>
+</section>

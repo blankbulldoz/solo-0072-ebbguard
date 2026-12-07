@@ -30,6 +30,7 @@ async function catalog() {
   selectOptions(byId('scenario-select'), data.scenarios, '选择录制');
   const runs = data.runs.map(r => ({id:r.id, label:r.label + ' · ' + r.id.slice(0,8)}));
   runSelectors.forEach(id => selectOptions(byId(id), runs, '选择轮次'));
+  document.dispatchEvent(new CustomEvent('ebb:catalog', {detail: data}));
 }
 
 function pretty(id, value) { byId(id).value = JSON.stringify(value, null, 2); }
@@ -161,3 +162,6 @@ handle('restore','click',async () => {
 });
 
 catalog().catch(error => say(error.message,true));
+window.addEventListener('ebb:catalog-refresh', () => {
+  catalog().catch(error => say(error.message, true));
+});

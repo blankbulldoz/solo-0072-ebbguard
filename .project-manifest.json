@@ -68,6 +68,27 @@
       ]
     },
     {
+      "id": "tier-sweep",
+      "name": "入口档位试算",
+      "responsibility": "固定毫秒窗逐窗截流、档位网格预算扫描、非连续合格档与推荐报告",
+      "paths": [
+        "ebbguard/tiering.py",
+        "ebbguard/sweep.py",
+        "ebbguard/replay.py",
+        "ebbguard/attempts.py",
+        "ebbguard/gates.py",
+        "ebbguard/routes.py",
+        "ebbguard/workbench.py",
+        "ebbguard/webcontent.py",
+        "web/fragments/tier.html",
+        "web/assets/tier.js",
+        "web/assets/tier.css",
+        "examples/sweep_walk.py",
+        "examples/trials/spike.json",
+        "examples/trials/downstream.json"
+      ]
+    },
+    {
       "id": "catalog",
       "name": "目录",
       "responsibility": "对象摘要，SQLite 读取、原子写入和索引",
@@ -261,6 +282,32 @@
         "计算门槛及三态结论"
       ],
       "verification": "python3 -m examples.walk"
+    },
+    {
+      "id": "tier-sweep",
+      "name": "入口档位试算",
+      "entry": "POST /api/ebb/sweeps",
+      "success": "按固定窗逐档复演多份录制，给出最高有证据安全档、证伪反例与未确认区间",
+      "failure": "录制或门槛覆盖不一致、整数越界、未知录制获拒",
+      "invariant": "被挡请求计入类分母但不产生尝试；合格档位允许不连续；同一档位和录制只计一次复演",
+      "module_ids": [
+        "http",
+        "input",
+        "clock",
+        "caller",
+        "worker",
+        "evidence",
+        "decision",
+        "tier-sweep"
+      ],
+      "steps": [
+        "收录并选择多份同链路录制",
+        "设定固定毫秒窗与整数档位区间及预算",
+        "逐窗按同拍次序截前 N 个请求并复演",
+        "逐录制核对类及时率与超时后占槽",
+        "汇总推荐、反例、未确认范围与更高档可能性"
+      ],
+      "verification": "python3 -m examples.sweep_walk"
     },
     {
       "id": "packet",

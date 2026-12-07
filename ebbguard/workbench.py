@@ -7,6 +7,7 @@ from .packets import make_packet, validate_packet
 from .runs import run_record, run_view
 from .scenarios import normalize_scenario
 from .store import Store
+from .sweep import normalize_trial, run_sweep
 from .traces import pool_trace, request_trace
 from .traffic import demand_view
 
@@ -55,6 +56,11 @@ class Workbench:
     def gate(self, value):
         fields(value, 'run_id limits', '放行复核')
         return assess(self.store.read('run', value['run_id'])['result'], value['limits'])
+
+    def trial_sweep(self, value):
+        spec = normalize_trial(value)
+        scenarios = [self.scenario(address) for address in spec['scenario_ids']]
+        return run_sweep(scenarios, spec)
 
     def freeze(self, value):
         fields(value, 'run_id', '封存交接包')

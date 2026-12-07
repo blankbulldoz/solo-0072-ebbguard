@@ -1,7 +1,16 @@
 import hashlib
 import json
+import re
 
 from .input_fields import Invalid
+
+ADDRESS_RE = re.compile(r'[a-f0-9]{64}')
+
+
+def check_address(value):
+    if not isinstance(value, str) or not ADDRESS_RE.fullmatch(value):
+        raise Invalid('演练对象编号须为 64 位摘要')
+    return value
 
 
 def encoded(value):

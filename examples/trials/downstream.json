@@ -1,0 +1,90 @@
+{
+  "pack": "ebb-tier-pack-v1",
+  "id": "downstream-degrade",
+  "name": "下游降容组",
+  "purpose": "依赖池在尖峰途中把容量降至零并缓慢恢复；小档因入口拦截压低各类及时率，大档的重试波在降容窗上留下超时后占槽，越过槽位毫秒上界。",
+  "window_ms": 10,
+  "tier_min": 1,
+  "tier_max": 18,
+  "max_replays": null,
+  "policy": {
+    "label": "下游降容 · 原重试策略",
+    "queues": [
+      {"key": "front", "waiting": 40},
+      {"key": "index", "waiting": 40}
+    ],
+    "retries": [
+      {"key": "down", "limit": 3, "timeout": 20, "backoff": 2}
+    ]
+  },
+  "limits": {
+    "timely": [
+      {"key": "down", "min_bps": 3000}
+    ],
+    "max_after_timeout_ms": 15
+  },
+  "scenarios": [
+    {
+      "label": "下游降容 · 长零槽窗上的重试波",
+      "span": 120,
+      "pools": [
+        {"key": "front", "slots": 2, "windows": []},
+        {"key": "index", "slots": 2, "windows": [
+          {"start": 10, "end": 26, "slots": 0},
+          {"start": 26, "end": 34, "slots": 1}
+        ]}
+      ],
+      "classes": [
+        {"key": "down", "label": "依赖链请求", "deadline": 80, "route": ["front", "index"]}
+      ],
+      "requests": [
+        {"key": "d01", "class": "down", "at": 0, "work": [1, 6]},
+        {"key": "d02", "class": "down", "at": 0, "work": [2, 8]},
+        {"key": "d03", "class": "down", "at": 0, "work": [1, 10]},
+        {"key": "d04", "class": "down", "at": 0, "work": [2, 7]},
+        {"key": "d05", "class": "down", "at": 0, "work": [1, 12]},
+        {"key": "d06", "class": "down", "at": 0, "work": [2, 9]},
+        {"key": "d07", "class": "down", "at": 0, "work": [1, 6]},
+        {"key": "d08", "class": "down", "at": 0, "work": [2, 8]},
+        {"key": "d09", "class": "down", "at": 0, "work": [1, 10]},
+        {"key": "d10", "class": "down", "at": 0, "work": [2, 7]},
+        {"key": "d11", "class": "down", "at": 0, "work": [1, 12]},
+        {"key": "d12", "class": "down", "at": 0, "work": [2, 9]},
+        {"key": "d13", "class": "down", "at": 0, "work": [1, 6]},
+        {"key": "d14", "class": "down", "at": 0, "work": [2, 8]},
+        {"key": "d15", "class": "down", "at": 0, "work": [1, 10]},
+        {"key": "d16", "class": "down", "at": 0, "work": [2, 7]},
+        {"key": "d17", "class": "down", "at": 0, "work": [1, 12]},
+        {"key": "d18", "class": "down", "at": 0, "work": [2, 9]}
+      ]
+    },
+    {
+      "label": "下游降容 · 短窗快速恢复对照",
+      "span": 120,
+      "pools": [
+        {"key": "front", "slots": 3, "windows": []},
+        {"key": "index", "slots": 2, "windows": [
+          {"start": 8, "end": 20, "slots": 0},
+          {"start": 20, "end": 28, "slots": 1}
+        ]}
+      ],
+      "classes": [
+        {"key": "down", "label": "依赖链请求", "deadline": 70, "route": ["front", "index"]}
+      ],
+      "requests": [
+        {"key": "k01", "class": "down", "at": 0, "work": [1, 4]},
+        {"key": "k02", "class": "down", "at": 0, "work": [1, 5]},
+        {"key": "k03", "class": "down", "at": 0, "work": [2, 4]},
+        {"key": "k04", "class": "down", "at": 0, "work": [1, 6]},
+        {"key": "k05", "class": "down", "at": 0, "work": [2, 5]},
+        {"key": "k06", "class": "down", "at": 0, "work": [1, 4]},
+        {"key": "k07", "class": "down", "at": 0, "work": [1, 5]},
+        {"key": "k08", "class": "down", "at": 0, "work": [2, 4]},
+        {"key": "k09", "class": "down", "at": 0, "work": [1, 6]},
+        {"key": "k10", "class": "down", "at": 0, "work": [2, 5]},
+        {"key": "k11", "class": "down", "at": 0, "work": [1, 4]},
+        {"key": "k12", "class": "down", "at": 0, "work": [1, 5]}
+      ]
+    }
+  ]
+}
